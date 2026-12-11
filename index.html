@@ -157,6 +157,57 @@ h2{font-size:18px;margin:26px 0 10px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 18px;border-radius:24px;z-index:60;font-size:15px;box-shadow:0 8px 30px #0004;max-width:90vw}
 #toast[hidden]{display:none}
 
+
+.stage.placing .rc{pointer-events:none}
+.rc.sel,.mk.sel{outline:3px solid #e0218a;outline-offset:3px;z-index:3}
+.mk.sel::before{box-shadow:0 0 0 4px #e0218a}
+.gd{position:absolute;background:#e0218a;pointer-events:none;z-index:6}
+.gd.v{top:0;bottom:0;width:1px}.gd.h{left:0;right:0;height:1px}
+.rc.has-p{background:none;border-width:2px;border-style:dashed}
+.rc>img.pimg,.rc>img.pa{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;max-width:none}
+.rc>img.pa{object-fit:contain}
+.rc>img.pt{position:absolute;left:2px;bottom:2px;width:30px;height:20px;object-fit:contain;opacity:.7;pointer-events:none;max-width:none}
+.mk img{width:36px;height:36px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0005)}
+.mk.hasp::before{display:none}
+.chip{min-height:34px;border-radius:17px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:14px}
+.chip.on{background:var(--tape);color:var(--tape-ink);border-color:var(--tape);font-weight:700}
+.chip.add{border-style:dashed;color:var(--mute)}
+.tagrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}
+.tagrow>b{font-size:14px;color:var(--mute);font-weight:500;margin-right:2px}
+.tg{display:inline-block;font-size:11px;line-height:16px;border:1px solid var(--line);border-radius:9px;padding:0 6px;color:var(--mute);margin-left:4px;white-space:nowrap;font-weight:400}
+.node .tg{flex:none;max-width:70px;overflow:hidden;text-overflow:ellipsis}
+.adj{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;margin-top:10px;display:grid;gap:8px}
+.adj-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.adj-h label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.adj select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px}
+.adj-b{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.pad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+.pad button,.szb button{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--soft);border-radius:10px;font-size:18px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pad button:active,.szb button:active{background:var(--tape)}
+.szb{display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.szb button{font-size:15px;padding:0 10px}
+.flds{display:grid;grid-template-columns:repeat(2,minmax(86px,1fr));gap:6px;flex:1;min-width:190px}
+.flds label{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.flds input{min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px}
+.flds input:disabled{opacity:.4}
+#pal{position:fixed;z-index:35;background:var(--panel);box-shadow:0 0 40px #0004;display:flex;flex-direction:column;top:60px;right:0;bottom:0;width:320px;border-left:1px solid var(--line)}
+#pal[hidden]{display:none}
+.pal-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.pal-h b{flex:1}
+.pal-b{overflow:auto;padding:4px 12px 20px}
+.pal-b h4{margin:14px 0 6px;font-size:14px;color:var(--mute);font-weight:500}
+.pal-b p{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.pcard{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:6px;display:grid;gap:4px;justify-items:center;font-size:13px;cursor:grab;min-height:44px}
+.pcard img{width:100%;height:64px;object-fit:contain;pointer-events:none}
+.pcard.on{border-color:var(--tape);box-shadow:0 0 0 3px var(--tape)}
+body.pal-open main{padding-right:calc(320px + 18px)}
+.rolebox{display:grid;gap:12px}
+#toast button{margin-left:10px;border:0;border-radius:14px;background:var(--tape);color:var(--tape-ink);padding:2px 12px;font-weight:700}
+@media(max-width:820px){
+  #pal{top:auto;left:0;right:0;width:auto;height:46dvh;border-radius:16px 16px 0 0;border-left:0}
+  body.pal-open main{padding-right:clamp(14px,3vw,36px);padding-bottom:calc(46dvh + 20px)}
+}
 @media(max-width:820px){
   .brand span{display:none}
   .menu{display:inline-flex;padding:0}
@@ -188,6 +239,7 @@ h2{font-size:18px;margin:26px 0 10px}
 </div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
+<div id="pal" hidden></div>
 <input type="file" id="pick" accept="image/*" hidden>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 
@@ -204,6 +256,32 @@ const vname=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 
 let S={v:1,rooms:[],containers:[],items:[]};
 let nav={t:'home',id:null},hi=new Set(),hiTarget=null,edit=false,placing=null,drawOnly=false,dragging=null;
+let sel=null,adjStep=1,palOpen=false,placingPreset=null,dragPreset=null;
+let snapOn=(()=>{try{return localStorage.getItem('whereisit.snap')!=='0'}catch(e){return true}})();
+
+/* ---------- presets (預設容器) ---------- */
+const TAGS=['書桌','櫃子','衣櫃','書櫃','抽屜','層板','收納箱','置物架','吊掛區','其他'];
+// 內建備份清單（fetch 失敗時使用，例如 file://）：[id,名稱,標籤,角色(p/c),視角(F/T),寬比,高比]
+const PRESET_FALLBACK=[["desk","書桌","書桌","p","ft",176,129],["wardrobe","衣櫃","衣櫃","p","ft",167,177],["dresser","斗櫃","櫃子","p","ft",139,158],["bookshelf","書櫃","書櫃","p","ft",129,177],["shoe-cabinet","鞋櫃","櫃子","p","ft",172,142],["tv-stand","電視櫃","櫃子","p","ft",184,103],["nightstand","床頭櫃","櫃子","p","ft",112,158],["kitchen-cabinet","廚櫃","櫃子","p","ft",152,164],["rack","置物架","置物架","p","ft",146,168],["drawer","抽屜","抽屜","c","f",159,110],["shelf","層板","層板","c","f",155,137],["storage-box","收納箱","收納箱","c","f",152,130],["basket","收納籃","收納箱","c","f",166,129],["file-box","文件盒","收納箱","c","f",133,157],["small-box","小盒子","收納箱","c","f",135,127],["hanging-rod","吊掛區","吊掛區","c","f",172,94],["door-bin","門片置物格","層板","c","f",173,96]];
+let PRESETS=[],PRE={},PEXT='png';
+function setPresets(list,ext){PEXT=/^[a-z0-9]{2,5}$/.test(ext||'')?ext:'png';PRESETS=list;PRE={};list.forEach(p=>PRE[p.id]=p)}
+function fallbackPresets(){setPresets(PRESET_FALLBACK.map(([id,name,tag,r,v,a,b])=>({id,name,tag,role:r==='p'?'parent':'child',views:[...v].map(x=>x==='F'?'front':'top'),aspect:[a,b]})),'png')}
+async function loadPresets(){
+  try{
+    const r=await fetch('presets/presets.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    const list=(j.presets||[]).filter(p=>p&&/^[\w-]+$/.test(p.id)&&Array.isArray(p.aspect)&&p.aspect[0]>0&&p.aspect[1]>0&&Array.isArray(p.views)).map(p=>({id:p.id,name:String(p.name||p.id),tag:String(p.tag||''),role:p.role==='parent'?'parent':'child',views:p.views.filter(v=>v==='front'||v==='top'),aspect:[+p.aspect[0],+p.aspect[1]]}));
+    if(!list.length)throw new Error('empty');
+    setPresets(list,j.ext);
+  }catch(e){fallbackPresets()}
+}
+const presetUrl=(id,view)=>`presets/${view}/${id}.${PEXT}`;
+function presetImg(id,view='front'){
+  const p=PRE[id];if(!p||!p.views.includes(view))return null;
+  const[a,b]=p.aspect,k=1024/Math.max(a,b);
+  return{src:presetUrl(id,view),w:Math.round(a*k),h:Math.round(b*k),pre:true};
+}
+
 const roomTab={},closed=new Set();
 
 /* ---------- storage (IndexedDB, falls back to memory) ---------- */
@@ -236,10 +314,15 @@ function pathOf(t,id){
 const pathText=(t,id)=>pathOf(t,id).map(p=>p.name).join(' › ');
 function cview(c){
   if(c.img)return{img:c.img,box:{x:0,y:0,w:1,h:1}};
+  const pi=c.preset&&presetImg(c.preset);
+  if(pi)return{img:pi,box:{x:0,y:0,w:1,h:1}};
   if(!c.parentId||!c.rect)return{img:null,box:{x:0,y:0,w:1,h:1}};
   const p=cview(cont(c.parentId)),r=c.rect,b=p.box;
   return{img:p.img,box:{x:b.x+r.x*b.w,y:b.y+r.y*b.h,w:r.w*b.w,h:r.h*b.h}};
 }
+const allTags=()=>{const u=[...TAGS];for(const c of S.containers)for(const t of c.tags||[])if(!u.includes(t))u.push(t);return u};
+const tagsHTML=(c,n=9)=>(c.tags||[]).slice(0,n).map(t=>`<span class="tg">${esc(t)}</span>`).join('');
+const imgAspect=c=>{const v=cview(c);return v.img?(v.box.w*v.img.w)/(v.box.h*v.img.h):4/3};
 const srcOf=img=>img?(img.src||(img.path&&Sync.urls[img.path])||''):'';
 function thumbStyle(img,box){
   if(!srcOf(img))return'';
@@ -249,7 +332,7 @@ function thumbStyle(img,box){
 
 /* ---------- ui helpers ---------- */
 let toastT;
-function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+function toast(m,ms=2600){const t=$('#toast');toastFn=null;t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 function ask(title,fields,ok='確定',danger=false){
   return new Promise(res=>{
     const m=$('#modal');
@@ -300,7 +383,7 @@ function containerOptions(excludeId){
 
 /* ---------- navigation ---------- */
 function go(t,id){
-  nav={t,id};edit=false;placing=null;
+  nav={t,id};edit=false;placing=null;placingPreset=null;sel=null;
   if(t==='container'){const c=topOf(cont(id));if(c&&c.view)roomTab[c.roomId]=roomTab[c.roomId]||c.view}
   render();
   if(t==='item')setTimeout(()=>document.querySelector(`[data-item="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}),30);
@@ -317,13 +400,13 @@ function locate(t,id){
 
 /* ---------- render ---------- */
 let opActive=false,pendingRender=false;
-function render(){pendingRender=false;renderSide();renderMain()}
+function render(){pendingRender=false;renderSide();renderMain();renderPal()}
 function softRender(){if(opActive||!$('#modal').hidden){pendingRender=true;return}render()}
 function renderSide(){
   const cur=(t,id)=>(nav.t===t&&nav.id===id)?'cur':'';
   const nodeI=i=>`<li><div class="node i ${cur('item',i.id)} ${hi.has(i.id)?'hot':''}" draggable="true" data-drag="item:${i.id}" data-go="item:${i.id}"><span class="nm">${esc(i.name)}</span></div></li>`;
   const nodeC=c=>{const ks=kids(c.id),its=itemsIn(c.id),has=ks.length+its.length,cl=closed.has(c.id);
-    return `<li><div class="node c ${cur('container',c.id)} ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}" data-go="container:${c.id}"><button class="car" data-act="fold" data-id="${c.id}" aria-label="展開或收合">${has?(cl?'▶':'▼'):''}</button><span class="nm">${esc(c.name)}</span><small>${countDeep(c.id)||''}</small></div>${cl?'':`<ul>${ks.map(nodeC).join('')}${its.map(nodeI).join('')}</ul>`}</li>`};
+    return `<li><div class="node c ${cur('container',c.id)} ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}" data-go="container:${c.id}"><button class="car" data-act="fold" data-id="${c.id}" aria-label="展開或收合">${has?(cl?'▶':'▼'):''}</button><span class="nm">${esc(c.name)}</span>${tagsHTML(c,2)}<small>${countDeep(c.id)||''}</small></div>${cl?'':`<ul>${ks.map(nodeC).join('')}${its.map(nodeI).join('')}</ul>`}</li>`};
   $('#side').innerHTML=`<div class="side-h"><b>拖曳物品或容器即可搬移</b><button class="btn sm" data-act="add-room">＋ 房間</button></div>
   <ul class="tree">${S.rooms.map(r=>`<li><div class="node room ${cur('room',r.id)} ${hi.has(r.id)?'hot':''}" data-drop="room:${r.id}" data-go="room:${r.id}"><span class="car"></span><span class="nm">${esc(r.name)}</span></div><ul>${tops(r.id).map(nodeC).join('')}</ul></li>`).join('')}</ul>
   ${S.rooms.length?'':'<p class="hint" style="padding:8px">還沒有房間。</p>'}`;
@@ -365,50 +448,67 @@ function stage(img,box,inner,cls){
   const im=img?`<img src="${esc(srcOf(img))}" alt="" draggable="false" style="width:${100/box.w}%;height:${100/box.h}%;left:${-box.x/box.w*100}%;top:${-box.y/box.h*100}%">`:'';
   return `<div class="stage ${cls}" id="stage" style="aspect-ratio:${ar};width:min(100%,calc(62vh * ${ar.toFixed(4)}))">${im}${inner}</div>`;
 }
+const curCont=()=>nav.t==='item'?cont(item(nav.id).containerId):cont(nav.id);
+const snapBtn=()=>edit?`<button class="btn ${snapOn?'on':''}" data-act="snap" aria-pressed="${snapOn}">自動對齊</button>`:'';
 function renderRoom(r){
   const tab=roomTab[r.id]||'plan';const v=(r.views||{})[tab];const img=v&&v.img;
   const ts=tops(r.id);const here=ts.filter(c=>c.view===tab&&c.x!=null);
-  const mk=here.map(c=>c.area?`<div class="rc area ${hi.has(c.id)?'hot':''}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.area.x*100}%;top:${c.area.y*100}%;width:${c.area.w*100}%;height:${c.area.h*100}%"><span>${esc(c.name)}</span>${edit?'<i data-h></i>':''}</div>`:`<button class="mk ${hi.has(c.id)?'hot':''}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.x*100}%;top:${c.y*100}%"><span>${esc(c.name)}</span></button>`).join('');
+  const mk=here.map(c=>{const tp=c.preset&&presetImg(c.preset,'top'),sl=edit&&sel===c.id?' sel':'',hot=hi.has(c.id)?' hot':'';
+    return c.area?`<div class="rc area${tp?' has-p':''}${hot}${sl}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.area.x*100}%;top:${c.area.y*100}%;width:${c.area.w*100}%;height:${c.area.h*100}%">${tp?`<img class="pimg" src="${esc(tp.src)}" alt="" draggable="false">`:''}<span>${esc(c.name)}</span>${edit?'<i data-h></i>':''}</div>`
+    :`<button class="mk${tp?' hasp':''}${hot}${sl}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.x*100}%;top:${c.y*100}%">${tp?`<img src="${esc(tp.src)}" alt="" draggable="false">`:''}<span>${esc(c.name)}</span></button>`}).join('');
   const hotTop=ts.find(c=>hi.has(c.id));
   let hint='';
-  if(placing)hint=`<p class="hint go">${drawOnly?`在圖上拖曳畫出「${esc(cont(placing)?.name)}」的範圍。`:`點一下圖上的位置放置「${esc(cont(placing)?.name)}」，或拖曳畫出範圍。`} <button class="btn sm" data-act="cancel-place">取消</button></p>`;
+  if(placingPreset)hint=`<p class="hint go">在圖上點一下放置「${esc(PRE[placingPreset]?.name)}」，或拖曳畫出範圍；放在已有的容器裡面就會成為它的子容器。 <button class="btn sm" data-act="cancel-place">取消</button></p>`;
+  else if(placing)hint=`<p class="hint go">${drawOnly?`在圖上拖曳畫出「${esc(cont(placing)?.name)}」的範圍。`:`點一下圖上的位置放置「${esc(cont(placing)?.name)}」，或拖曳畫出範圍。`} <button class="btn sm" data-act="cancel-place">取消</button></p>`;
   else if(hotTop&&hotTop.x==null)hint=`<p class="hint go">「${esc(hotTop.name)}」還沒有放到圖上。直接 <button class="btn sm" data-go="container:${hotTop.id}">打開它</button></p>`;
   else if(hotTop&&hotTop.view!==tab)hint=`<p class="hint go">「${esc(hotTop.name)}」在${vname(hotTop.view)}。<button class="btn sm" data-act="tab" data-id="${hotTop.view}">切換過去</button></p>`;
   else if(hotTop)hint=`<p class="hint go">點閃爍的「${esc(hotTop.name)}」繼續往下找。</p>`;
-  else if(edit)hint=`<p class="hint">拖曳標記或範圍框調整位置，拖右下圓點調整框大小。完成後按「完成」。</p>`;
+  else if(edit)hint=`<p class="hint">拖曳標記或範圍框調整位置，拖右下圓點調整大小，會自動對齊其他框和邊緣（按住 Alt 暫時關閉）。點選後可在下方用按鈕或數字精準調整。完成後按「完成」。</p>`;
   return `<h1>${esc(r.name)}</h1>
   <div class="bar"><button class="btn tape" data-act="add-top">＋ 新增容器</button>
-  <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'調整位置'}</button>
+  <button class="btn ${palOpen?'on':''}" data-act="palette">預設容器</button>
+  <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'調整位置'}</button>${snapBtn()}
   <button class="btn" data-act="room-img">${img?'更換':'上傳'}${vname(tab)}圖片</button>
   ${img?'<button class="btn" data-act="room-img-clear">改用格線</button>':''}
   <button class="btn" data-act="rename-room">重新命名</button><button class="btn danger" data-act="del-room">刪除房間</button></div>
   <div class="tabs" role="tablist">${VIEWS.map(([k,l])=>`<button role="tab" class="${k===tab?'on':''}" data-act="tab" data-id="${k}">${l}<small style="color:var(--mute)"> ${ts.filter(c=>c.view===k&&c.x!=null).length||''}</small></button>`).join('')}</div>
   ${hint}
-  ${stage(img,{x:0,y:0,w:1,h:1},mk,(img?'':'blank')+(edit?' edit':'')+(placing?' placing':''))}
+  ${stage(img,{x:0,y:0,w:1,h:1},mk,(img?'':'blank')+(edit?' edit':'')+(placing||placingPreset?' placing':''))}
+  ${edit?`<div id="adjwrap">${adjHTML()}</div>`:''}
   <h2>這個房間的容器</h2>
-  ${ts.length?`<ul class="list">${ts.map(c=>{const cv=cview(c);return `<li class="li ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}"><span class="th" style="${thumbStyle(cv.img,cv.box)}"></span><span class="t"><b>${esc(c.name)}</b><small>${c.x!=null?vname(c.view):'尚未放到圖上'} · ${countDeep(c.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${c.id}">打開</button><button class="btn sm" data-act="place" data-id="${c.id}">${c.x!=null?'重新放置':'放到圖上'}</button><button class="btn sm" data-act="draw-area" data-id="${c.id}">${c.area?'重畫範圍':'畫範圍'}</button>${c.area?`<button class="btn sm" data-act="area-off" data-id="${c.id}">改成標記點</button>`:''}<button class="btn sm" data-act="move-cont" data-id="${c.id}">移動</button></span></li>`}).join('')}</ul>`
+  ${ts.length?`<ul class="list">${ts.map(c=>{const cv=cview(c);return `<li class="li ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}"><span class="th" style="${thumbStyle(cv.img,cv.box)}"></span><span class="t"><b>${esc(c.name)}${tagsHTML(c)}</b><small>${c.x!=null?vname(c.view):'尚未放到圖上'} · ${countDeep(c.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${c.id}">打開</button><button class="btn sm" data-act="place" data-id="${c.id}">${c.x!=null?'重新放置':'放到圖上'}</button><button class="btn sm" data-act="draw-area" data-id="${c.id}">${c.area?'重畫範圍':'畫範圍'}</button>${c.area?`<button class="btn sm" data-act="area-off" data-id="${c.id}">改成標記點</button>`:''}<button class="btn sm" data-act="dup-cont" data-id="${c.id}">複製</button><button class="btn sm" data-act="move-cont" data-id="${c.id}">移動</button></span></li>`}).join('')}</ul>`
   :'<div class="empty">還沒有容器。按「新增容器」加入櫃子或桌子。</div>'}`;
 }
 function renderCont(c){
   const v=cview(c),ch=kids(c.id),its=itemsIn(c.id);
-  const rects=ch.filter(k=>k.rect).map(k=>`<div class="rc ${hi.has(k.id)?'hot':''}" data-rc="${k.id}" data-drop="container:${k.id}" style="left:${k.rect.x*100}%;top:${k.rect.y*100}%;width:${k.rect.w*100}%;height:${k.rect.h*100}%"><span>${esc(k.name)}</span>${edit?'<i data-h></i>':''}</div>`).join('');
+  const mode=v.img?(v.img.pre?'art':(v.img.generated?'none':'thumb')):'none';
+  const rects=ch.filter(k=>k.rect).map(k=>{const pi=k.preset&&mode!=='none'&&presetImg(k.preset);
+    return `<div class="rc ${hi.has(k.id)?'hot':''}${edit&&sel===k.id?' sel':''}" data-rc="${k.id}" data-drop="container:${k.id}" style="left:${k.rect.x*100}%;top:${k.rect.y*100}%;width:${k.rect.w*100}%;height:${k.rect.h*100}%">${pi?`<img class="${mode==='art'?'pa':'pt'}" src="${esc(pi.src)}" alt="" draggable="false">`:''}<span>${esc(k.name)}</span>${edit?'<i data-h></i>':''}</div>`}).join('');
   const hotKid=ch.find(k=>hi.has(k.id));
   let hint='';
-  if(edit)hint=`<p class="hint go">在照片上拖曳畫出框線，就會新增子容器（例如抽屜、層板）。拖曳現有框可移動，拖右下圓點可調整大小。</p>`;
+  if(placingPreset)hint=`<p class="hint go">在圖上點一下放置「${esc(PRE[placingPreset]?.name)}」，或拖曳畫出範圍；放在某個子容器框裡面就會成為那個子容器的子容器。 <button class="btn sm" data-act="cancel-place">取消</button></p>`;
+  else if(edit)hint=`<p class="hint go">在照片上拖曳畫出框線，就會新增子容器（例如抽屜、層板）。拖曳現有框可移動，拖右下圓點可調整大小；會自動對齊（按住 Alt 暫時關閉）。點選框後可在下方精準調整。</p>`;
   else if(hotKid)hint=`<p class="hint go">點閃爍的框「${esc(hotKid.name)}」繼續往下找。</p>`;
   else if(hiTarget&&hiTarget.t==='item'&&its.some(i=>i.id===hiTarget.id))hint=`<p class="hint go">就在這裡：「${esc(item(hiTarget.id).name)}」。</p>`;
-  const stg=v.img||c.parentId?stage(v.img,v.box,rects,(v.img?'':'blank')+(edit?' edit':''))
-    :`<div class="stage nophoto" id="stage" style="aspect-ratio:4/3;width:min(100%,calc(50vh * 1.333))"><div style="text-align:center"><p>還沒有照片</p><button class="btn tape" data-act="cont-img">拍照或選擇照片</button></div>${rects}</div>`;
+  const cls=(v.img?'':'blank')+(edit?' edit':'')+(placingPreset?' placing':'');
+  const stg=v.img||c.parentId?stage(v.img,v.box,rects,cls)
+    :`<div class="stage nophoto${placingPreset?' placing':''}" id="stage" style="aspect-ratio:4/3;width:min(100%,calc(50vh * 1.333))"><div style="text-align:center"><p>還沒有照片</p><button class="btn tape" data-act="cont-img">拍照或選擇照片</button></div>${rects}</div>`;
+  const tg=allTags();
   return `<h1>${esc(c.name)}</h1>
   <div class="bar"><button class="btn tape" data-act="add-item">＋ 新增物品</button>
-  <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'畫子容器'}</button>
-  <button class="btn" data-act="cont-img">${c.img?'更換照片':'拍照'}</button>
-  ${c.img&&c.parentId?'<button class="btn" data-act="cont-img-clear">改用上層照片</button>':''}
+  <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'畫子容器'}</button>${snapBtn()}
+  <button class="btn ${palOpen?'on':''}" data-act="palette">預設容器</button>
+  <button class="btn" data-act="cont-img">${c.img&&!c.img.generated?'更換照片':'拍照'}</button>
+  ${c.img&&(c.parentId||c.preset)&&!(c.img.generated)?`<button class="btn" data-act="cont-img-clear">${c.preset?'改用預設圖案':'改用上層照片'}</button>`:''}
+  ${canGen(c)?'<button class="btn" data-act="save-img">儲存成圖片</button>':''}
   <button class="btn" data-act="rename-cont" data-id="${c.id}">重新命名</button>
+  <button class="btn" data-act="dup-cont" data-id="${c.id}">複製</button>
   <button class="btn" data-act="move-cont" data-id="${c.id}">移動</button>
   <button class="btn danger" data-act="del-cont" data-id="${c.id}">刪除</button></div>
+  <div class="tagrow" role="group" aria-label="分類"><b>分類</b>${tg.map(t=>`<button class="chip ${(c.tags||[]).includes(t)?'on':''}" aria-pressed="${(c.tags||[]).includes(t)}" data-act="tag" data-id="${esc(t)}">${esc(t)}</button>`).join('')}<button class="chip add" data-act="tag-add">＋ 自訂標籤</button></div>
   ${hint}${stg}
-  ${ch.length?`<h2>子容器</h2><ul class="list">${ch.map(k=>{const kv=cview(k);return `<li class="li ${hi.has(k.id)?'hot':''}" draggable="true" data-drag="container:${k.id}" data-drop="container:${k.id}"><span class="th" style="${thumbStyle(kv.img,kv.box)}"></span><span class="t"><b>${esc(k.name)}</b><small>${countDeep(k.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${k.id}">打開</button><button class="btn sm" data-act="move-cont" data-id="${k.id}">移動</button></span></li>`}).join('')}</ul>`:''}
+  ${edit?`<div id="adjwrap">${adjHTML()}</div>`:''}
+  ${ch.length?`<h2>子容器</h2><ul class="list">${ch.map(k=>{const kv=cview(k);return `<li class="li ${hi.has(k.id)?'hot':''}" draggable="true" data-drag="container:${k.id}" data-drop="container:${k.id}"><span class="th" style="${thumbStyle(kv.img,kv.box)}"></span><span class="t"><b>${esc(k.name)}${tagsHTML(k)}</b><small>${countDeep(k.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${k.id}">打開</button><button class="btn sm" data-act="dup-cont" data-id="${k.id}">複製</button><button class="btn sm" data-act="move-cont" data-id="${k.id}">移動</button></span></li>`}).join('')}</ul>`:''}
   <h2>物品 <small style="color:var(--mute);font-weight:400">${its.length}</small></h2>
   ${its.length?`<ul class="list">${its.map(i=>`<li class="li ${hi.has(i.id)||(nav.t==='item'&&nav.id===i.id)?'hot':''}" draggable="true" data-drag="item:${i.id}" data-item="${i.id}"><span class="th" style="${srcOf(i.img)?`background-image:url('${esc(srcOf(i.img))}')`:''}"></span><span class="t"><b>${esc(i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</span><span class="acts"><button class="btn sm" data-act="move-item" data-id="${i.id}">移動到…</button><button class="btn sm" data-act="edit-item" data-id="${i.id}">編輯</button><button class="btn sm danger" data-act="del-item" data-id="${i.id}">刪除</button></span></li>`).join('')}</ul>`
   :'<div class="empty">這裡還沒有物品。</div>'}`;
@@ -416,56 +516,350 @@ function renderCont(c){
 
 /* ---------- stage interactions ---------- */
 const frac=(st,e)=>{const r=st.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]};
+const inRect=(r,p)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
+const putEl=(el,a)=>Object.assign(el.style,{left:a.x*100+'%',top:a.y*100+'%',width:a.w*100+'%',height:a.h*100+'%'});
+
+/* --- smart snapping (自動對齊) --- */
+function clearGuides(st){st&&st.querySelectorAll('.gd').forEach(g=>g.remove())}
+function showGuides(st,xs,ys){
+  clearGuides(st);
+  const mk=(k,p)=>{const d=document.createElement('div');d.className='gd '+k;d.style[k==='v'?'left':'top']=p*100+'%';st.appendChild(d)};
+  [...new Set(xs)].forEach(x=>mk('v',x));[...new Set(ys)].forEach(y=>mk('h',y));
+}
+function bestSnap(cands,targets,th){let b=null;cands.forEach((v,i)=>targets.forEach(t=>{const d=Math.abs(t-v);if(d<=th&&(!b||d<b.d))b={d,t,i}}));return b}
+// r: {x,y,w,h} (move/size) or {x,y} (pt). sibs: [{x,y,w,h}|{x,y}]. Returns the snapped copy and draws guides.
+function doSnap(st,e,r,mode,sibs){
+  if(!snapOn||(e&&e.altKey)){clearGuides(st);return r}
+  const b=st.getBoundingClientRect(),thx=8/b.width,thy=8/b.height;
+  const tx=[0,.5,1],ty=[0,.5,1],ex=[],ey=[];
+  for(const s of sibs){
+    if(s.w!=null){tx.push(s.x,s.x+s.w/2,s.x+s.w);ty.push(s.y,s.y+s.h/2,s.y+s.h);if(mode==='size'){ex.push(r.x+s.w);ey.push(r.y+s.h)}}
+    else{tx.push(s.x);ty.push(s.y)}
+  }
+  let cx,cy,ox,oy;
+  if(mode==='move'){cx=[r.x,r.x+r.w/2,r.x+r.w];cy=[r.y,r.y+r.h/2,r.y+r.h];ox=[0,r.w/2,r.w];oy=[0,r.h/2,r.h]}
+  else if(mode==='size'){cx=[r.x+r.w];cy=[r.y+r.h]}
+  else{cx=[r.x];cy=[r.y]}
+  const bx=bestSnap(cx,[...tx,...ex],thx),by=bestSnap(cy,[...ty,...ey],thy),o={...r};let dx=0,dy=0;
+  if(bx){dx=bx.t-cx[bx.i];if(mode==='move')o.x=bx.t-ox[bx.i];else if(mode==='size')o.w=bx.t-r.x;else o.x=bx.t}
+  if(by){dy=by.t-cy[by.i];if(mode==='move')o.y=by.t-oy[by.i];else if(mode==='size')o.h=by.t-r.y;else o.y=by.t}
+  const near=(t,cs,d)=>cs.some(v=>Math.abs(v+d-t)<1e-6);
+  showGuides(st,bx?tx.filter(t=>near(t,cx,dx)):[],by?ty.filter(t=>near(t,cy,dy)):[]);
+  return o;
+}
+const snapPt=(st,e,sibs,fx,fy)=>{const q=doSnap(st,e,{x:fx,y:fy},'pt',sibs);return[clamp(q.x,0,1),clamp(q.y,0,1)]};
+
+/* --- selection + adjust panel --- */
+function selC(){
+  const c=sel&&cont(sel);if(!c||!edit)return null;
+  if(nav.t==='room')return(!c.parentId&&c.roomId===nav.id&&c.x!=null)?c:null;
+  const cc=curCont();return cc&&c.parentId===cc.id&&c.rect?c:null;
+}
+const geoOf=c=>nav.t==='room'?(c.area||{x:c.x,y:c.y}):c.rect;
+function adjHTML(){
+  const c=selC();
+  if(!c)return `<div class="adj"><span class="hint" style="margin:0">點選框或標記，就能用方向按鈕和數字精準調整位置與大小。</span></div>`;
+  const g=geoOf(c),pt=g.w==null;
+  const f=(k,l)=>`<label>${l}<input data-f="${k}" inputmode="decimal" autocomplete="off" value="${g[k]==null?'':(g[k]*100).toFixed(1)}" ${g[k]==null?'disabled':''}></label>`;
+  const nb=(d,l,t)=>`<button type="button" data-nudge="${d}" aria-label="${t}">${l}</button>`;
+  return `<div class="adj" id="adj"><div class="adj-h"><b>${esc(c.name)}</b><label>步進<select id="adjStep">${[.5,1,5].map(v=>`<option value="${v}" ${v===adjStep?'selected':''}>${v}%</option>`).join('')}</select></label></div>
+  <div class="adj-b"><div class="pad"><span></span>${nb('u','↑','上移')}<span></span>${nb('l','←','左移')}${nb('d','↓','下移')}${nb('r','→','右移')}</div>
+  ${pt?'':`<div class="szb">${[['w-','寬−'],['w+','寬＋'],['h-','高−'],['h+','高＋']].map(([k,l])=>`<button type="button" data-sz="${k}">${l}</button>`).join('')}</div>`}
+  <div class="flds">${f('x','X（%）')}${f('y','Y（%）')}${f('w','寬（%）')}${f('h','高（%）')}</div></div></div>`;
+}
+function updSel(){
+  document.querySelectorAll('#stage [data-mk],#stage [data-rc]').forEach(el=>el.classList.toggle('sel',edit&&(el.dataset.mk||el.dataset.rc)===sel));
+  const w=$('#adjwrap');if(w)w.innerHTML=adjHTML();
+}
+function syncAdj(){
+  const c=selC();if(!c)return;const g=geoOf(c);
+  document.querySelectorAll('#adj [data-f]').forEach(i=>{if(i===document.activeElement)return;const v=g[i.dataset.f];i.value=v==null?'':(v*100).toFixed(1)});
+}
+function moveEl(c){
+  const el=document.querySelector(`#stage [data-mk="${c.id}"],#stage [data-rc="${c.id}"]`);if(!el)return;
+  if(nav.t==='room'&&!c.area){el.style.left=c.x*100+'%';el.style.top=c.y*100+'%'}else putEl(el,geoOf(c));
+}
+function setGeo(c,p){
+  const room_=nav.t==='room';
+  if((room_&&c.area)||(!room_&&c.rect)){
+    const n={...(room_?c.area:c.rect),...p};
+    n.w=clamp(n.w,.01,1);n.h=clamp(n.h,.01,1);
+    if('w' in p&&!('x' in p))n.w=Math.min(n.w,1-n.x);
+    if('h' in p&&!('y' in p))n.h=Math.min(n.h,1-n.y);
+    n.x=clamp(n.x,0,1-n.w);n.y=clamp(n.y,0,1-n.h);
+    if(room_){c.area=n;c.x=n.x+n.w/2;c.y=n.y+n.h/2}else c.rect=n;
+  }else{if('x' in p)c.x=clamp(p.x,0,1);if('y' in p)c.y=clamp(p.y,0,1)}
+  moveEl(c);syncAdj();save();Sync.schedule();
+}
+function nudge(k){
+  const c=selC();if(!c)return;const g=geoOf(c),s=adjStep/100;
+  if(k==='u'||k==='d'||k==='l'||k==='r')setGeo(c,k==='u'?{y:g.y-s}:k==='d'?{y:g.y+s}:k==='l'?{x:g.x-s}:{x:g.x+s});
+  else if(g.w!=null)setGeo(c,{[k[0]]:g[k[0]]+(k[1]==='+'?s:-s)});
+}
+let holdT=null,holdI=null;
+const stopHold=()=>{clearTimeout(holdT);clearInterval(holdI);holdT=holdI=null};
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest?.('[data-nudge],[data-sz]');if(!b)return;
+  stopHold();const k=b.dataset.nudge||b.dataset.sz;b.dataset.did='1';nudge(k);
+  holdT=setTimeout(()=>{holdI=setInterval(()=>nudge(k),70)},400);
+});
+['pointerup','pointercancel','blur'].forEach(t=>addEventListener(t,stopHold));
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-nudge],[data-sz]');if(!b)return;if(b.dataset.did){delete b.dataset.did;return}nudge(b.dataset.nudge||b.dataset.sz)}); // keyboard activation
+document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.pad,.szb'))e.preventDefault()});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='adjStep'){adjStep=+t.value||1;return}
+  if(t.dataset&&t.dataset.f){const c=selC();if(!c)return;const v=parseFloat(String(t.value).replace(/[％%]/g,'').replace(',','.'));
+    if(isNaN(v)){syncAdj();t.value=(geoOf(c)[t.dataset.f]*100).toFixed(1);return}
+    setGeo(c,{[t.dataset.f]:v/100});t.value=(geoOf(c)[t.dataset.f]*100).toFixed(1)}
+});
+
+/* --- drop targets for preset palette (HTML5 drag from the palette) --- */
+function bindPresetDrop(st){
+  st.addEventListener('dragover',e=>{if(dragPreset){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+  st.addEventListener('drop',e=>{if(!dragPreset)return;e.preventDefault();const id=dragPreset;dragPreset=null;const[fx,fy]=frac(st,e);startPlace(id,{pt:{x:fx,y:fy},rect:null,tap:true})});
+}
+
 function bindRoomStage(r){
   const st=$('#stage');if(!st)return;const tab=roomTab[r.id]||'plan';
-  const put=(el,a)=>Object.assign(el.style,{left:a.x*100+'%',top:a.y*100+'%',width:a.w*100+'%',height:a.h*100+'%'});
-  const ctr=(c)=>{c.x=c.area.x+c.area.w/2;c.y=c.area.y+c.area.h/2};
+  bindPresetDrop(st);
+  const ctr=c=>{c.x=c.area.x+c.area.w/2;c.y=c.area.y+c.area.h/2};
+  const sibs=ex=>tops(r.id).filter(c=>c.view===tab&&c.x!=null&&c.id!==ex).map(c=>c.area?{...c.area}:{x:c.x,y:c.y});
   let op=null;
-  const fin=()=>{opActive=false;if(pendingRender)render()};
-  if(placing){
-    st.onpointerdown=e=>{if(!cont(placing))return;const[fx,fy]=frac(st,e);const el=document.createElement('div');el.className='rc draw';st.appendChild(el);op={el,sx:fx,sy:fy,a:null};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
-    st.onpointermove=e=>{if(!op)return;const[fx,fy]=frac(st,e);op.a={x:Math.min(op.sx,fx),y:Math.min(op.sy,fy),w:Math.abs(fx-op.sx),h:Math.abs(fy-op.sy)};if(op.a.w>.03||op.a.h>.03)put(op.el,op.a);else op.el.style.width=op.el.style.height='0'};
+  const fin=()=>{opActive=false;clearGuides(st);if(pendingRender)render()};
+  if(placing||placingPreset){
+    st.onpointerdown=e=>{if(placing&&!cont(placing))return;const o={sibs:sibs(placing)};const[fx,fy]=frac(st,e),[sx,sy]=snapPt(st,e,o.sibs,fx,fy);
+      const el=document.createElement('div');el.className='rc draw';st.appendChild(el);Object.assign(o,{el,sx,sy,cx:sx,cy:sy});op=o;opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
+    st.onpointermove=e=>{if(!op)return;const[fx,fy]=frac(st,e);[op.cx,op.cy]=snapPt(st,e,op.sibs,fx,fy);
+      const a={x:Math.min(op.sx,op.cx),y:Math.min(op.sy,op.cy),w:Math.abs(op.cx-op.sx),h:Math.abs(op.cy-op.sy)};if(a.w>.03||a.h>.03)putEl(op.el,a);else op.el.style.width=op.el.style.height='0'};
     st.onpointercancel=()=>{if(op)op.el.remove();op=null;fin()};
-    st.onpointerup=e=>{if(!op)return;const o=op;op=null;o.el.remove();const c=cont(placing);if(!c)return fin();
-      const[fx,fy]=frac(st,e);const a={x:Math.min(o.sx,fx),y:Math.min(o.sy,fy),w:Math.abs(fx-o.sx),h:Math.abs(fy-o.sy)};
-      if(a.w>.03&&a.h>.03){c.area={x:a.x,y:a.y,w:a.w,h:a.h};ctr(c);c.view=tab;placing=null;drawOnly=false;opActive=false;toast(`已畫出「${c.name}」的範圍`);commit()}
+    st.onpointerup=e=>{if(!op)return;const o=op;op=null;o.el.remove();clearGuides(st);
+      const a={x:Math.min(o.sx,o.cx),y:Math.min(o.sy,o.cy),w:Math.abs(o.cx-o.sx),h:Math.abs(o.cy-o.sy)},drag=a.w>.03&&a.h>.03;
+      if(placingPreset){opActive=false;return startPlace(placingPreset,drag?{pt:{x:a.x+a.w/2,y:a.y+a.h/2},rect:a,tap:false}:{pt:{x:o.cx,y:o.cy},rect:null,tap:true})}
+      const c=cont(placing);if(!c)return fin();
+      if(drag){c.area=a;ctr(c);c.view=tab;placing=null;drawOnly=false;opActive=false;toast(`已畫出「${c.name}」的範圍`);commit()}
       else if(drawOnly){toast('請拖曳畫出一個矩形範圍');fin()}
-      else{Object.assign(c,{x:fx,y:fy,view:tab,area:null});placing=null;opActive=false;toast(`已放置「${c.name}」`);commit()}};
+      else{Object.assign(c,{x:o.cx,y:o.cy,view:tab,area:null});placing=null;opActive=false;toast(`已放置「${c.name}」`);commit()}};
     return}
   if(!edit)return;
-  st.onpointerdown=e=>{const mk=e.target.closest('[data-mk]');if(!mk)return;const c=cont(mk.dataset.mk);const[fx,fy]=frac(st,e);
-    op={c,el:mk,mode:c.area?(e.target.matches('[data-h]')?'size':'move'):'pt',sx:fx,sy:fy,o:c.area?{...c.area}:null};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
+  st.onpointerdown=e=>{const mk=e.target.closest('[data-mk]');
+    if(!mk){if(sel){sel=null;updSel()}return}
+    const c=cont(mk.dataset.mk);const[fx,fy]=frac(st,e);
+    if(sel!==c.id){sel=c.id;updSel()}
+    op={c,el:mk,mode:c.area?(e.target.matches('[data-h]')?'size':'move'):'pt',sx:fx,sy:fy,o:c.area?{...c.area}:null,sibs:sibs(c.id)};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
   st.onpointermove=e=>{if(!op)return;const[fx,fy]=frac(st,e),c=op.c,o=op.o;
-    if(op.mode==='pt'){c.x=fx;c.y=fy;op.el.style.left=fx*100+'%';op.el.style.top=fy*100+'%';return}
-    c.area=op.mode==='move'?{...o,x:clamp(o.x+fx-op.sx,0,1-o.w),y:clamp(o.y+fy-op.sy,0,1-o.h)}:{...o,w:clamp(o.w+fx-op.sx,.03,1-o.x),h:clamp(o.h+fy-op.sy,.03,1-o.y)};
-    ctr(c);put(op.el,c.area)};
-  st.onpointerup=st.onpointercancel=()=>{opActive=false;if(op){op=null;save();Sync.schedule()}if(pendingRender)render()};
+    if(op.mode==='pt'){const q=doSnap(st,e,{x:fx,y:fy},'pt',op.sibs);c.x=clamp(q.x,0,1);c.y=clamp(q.y,0,1);op.el.style.left=c.x*100+'%';op.el.style.top=c.y*100+'%';syncAdj();return}
+    if(op.mode==='move'){let a={...o,x:clamp(o.x+fx-op.sx,0,1-o.w),y:clamp(o.y+fy-op.sy,0,1-o.h)};a=doSnap(st,e,a,'move',op.sibs);a.x=clamp(a.x,0,1-a.w);a.y=clamp(a.y,0,1-a.h);c.area=a}
+    else{let a={...o,w:clamp(o.w+fx-op.sx,.03,1-o.x),h:clamp(o.h+fy-op.sy,.03,1-o.y)};a=doSnap(st,e,a,'size',op.sibs);a.w=clamp(a.w,.03,1-a.x);a.h=clamp(a.h,.03,1-a.y);c.area=a}
+    ctr(c);putEl(op.el,c.area);syncAdj()};
+  st.onpointerup=st.onpointercancel=()=>{opActive=false;clearGuides(st);if(op){op=null;save();Sync.schedule()}if(pendingRender)render()};
 }
 function bindContStage(c){
-  const st=$('#stage');if(!st||!edit)return;
+  const st=$('#stage');if(!st)return;
+  bindPresetDrop(st);
+  if(!edit&&!placingPreset)return;
   let op=null;
-  const put=(el,r)=>Object.assign(el.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});
+  const sibs=ex=>kids(c.id).filter(k=>k.rect&&k.id!==ex).map(k=>({...k.rect}));
+  const fin=()=>{opActive=false;clearGuides(st);if(pendingRender)render()};
   st.onpointerdown=e=>{
     if(e.target.closest('button'))return;
-    const[fx,fy]=frac(st,e);const rc=e.target.closest('[data-rc]');
-    if(rc){const k=cont(rc.dataset.rc);op={mode:e.target.matches('[data-h]')?'size':'move',k,el:rc,sx:fx,sy:fy,o:{...k.rect}}}
-    else{const el=document.createElement('div');el.className='rc draw';st.appendChild(el);op={mode:'new',el,sx:fx,sy:fy,rect:null}}
+    const[fx,fy]=frac(st,e);const rc=!placingPreset&&e.target.closest('[data-rc]');
+    if(rc){const k=cont(rc.dataset.rc);if(sel!==k.id){sel=k.id;updSel()}op={mode:e.target.matches('[data-h]')?'size':'move',k,el:rc,sx:fx,sy:fy,o:{...k.rect},sibs:sibs(k.id)}}
+    else{const s=sibs(),[sx,sy]=snapPt(st,e,s,fx,fy);const el=document.createElement('div');el.className='rc draw';st.appendChild(el);op={mode:'new',el,sx,sy,cx:sx,cy:sy,sibs:s}}
     opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault();
   };
   st.onpointermove=e=>{
     if(!op)return;const[fx,fy]=frac(st,e),o=op.o;
-    if(op.mode==='new'){op.rect={x:Math.min(op.sx,fx),y:Math.min(op.sy,fy),w:Math.abs(fx-op.sx),h:Math.abs(fy-op.sy)};put(op.el,op.rect)}
-    else if(op.mode==='move'){op.k.rect={...o,x:clamp(o.x+fx-op.sx,0,1-o.w),y:clamp(o.y+fy-op.sy,0,1-o.h)};put(op.el,op.k.rect)}
-    else{op.k.rect={...o,w:clamp(o.w+fx-op.sx,.03,1-o.x),h:clamp(o.h+fy-op.sy,.03,1-o.y)};put(op.el,op.k.rect)}
+    if(op.mode==='new'){[op.cx,op.cy]=snapPt(st,e,op.sibs,fx,fy);op.rect={x:Math.min(op.sx,op.cx),y:Math.min(op.sy,op.cy),w:Math.abs(op.cx-op.sx),h:Math.abs(op.cy-op.sy)};putEl(op.el,op.rect)}
+    else if(op.mode==='move'){let a={...o,x:clamp(o.x+fx-op.sx,0,1-o.w),y:clamp(o.y+fy-op.sy,0,1-o.h)};a=doSnap(st,e,a,'move',op.sibs);a.x=clamp(a.x,0,1-a.w);a.y=clamp(a.y,0,1-a.h);op.k.rect=a;putEl(op.el,a);syncAdj()}
+    else{let a={...o,w:clamp(o.w+fx-op.sx,.03,1-o.x),h:clamp(o.h+fy-op.sy,.03,1-o.y)};a=doSnap(st,e,a,'size',op.sibs);a.w=clamp(a.w,.03,1-a.x);a.h=clamp(a.h,.03,1-a.y);op.k.rect=a;putEl(op.el,a);syncAdj()}
   };
+  st.onpointercancel=()=>{if(op&&op.el&&op.mode==='new')op.el.remove();op=null;fin()};
   st.onpointerup=async()=>{
-    opActive=false;if(!op)return;const o=op;op=null;
-    if(o.mode!=='new'){save();Sync.schedule();if(pendingRender)render();return}
-    if(!o.rect||o.rect.w<.03||o.rect.h<.03){o.el.remove();return}
+    opActive=false;clearGuides(st);if(!op)return;const o=op;op=null;
+    if(o.mode!=='new'){save();Sync.schedule();if(o.mode==='move')maybeReparent(o.k);if(pendingRender)render();return}
+    o.el.remove();
+    const big=o.rect&&o.rect.w>=.03&&o.rect.h>=.03;
+    if(placingPreset)return startPlace(placingPreset,big?{pt:{x:o.rect.x+o.rect.w/2,y:o.rect.y+o.rect.h/2},rect:o.rect,tap:false}:{pt:{x:o.cx,y:o.cy},rect:null,tap:true});
+    if(!big){if(sel){sel=null;updSel()}if(pendingRender)render();return}
     const v=await ask('新增子容器',[{k:'name',label:'名稱（例如：抽屜(左)、第二層）',req:1}],'新增');
-    if(!v){o.el.remove();return}
-    S.containers.push({id:uid(),name:v.name,parentId:c.id,rect:o.rect,img:null});commit();
+    if(!v)return;
+    S.containers.push({id:uid(),name:v.name,parentId:c.id,rect:o.rect,img:null,preset:null,tags:[]});commit();
   };
+}
+function maybeReparent(k){
+  const p=cont(k.parentId);if(!p||!k.rect)return;const r=k.rect,e=1e-6;
+  const s=kids(p.id).filter(x=>x.id!==k.id&&x.rect&&r.x>=x.rect.x-e&&r.y>=x.rect.y-e&&r.x+r.w<=x.rect.x+x.rect.w+e&&r.y+r.h<=x.rect.y+x.rect.h+e&&x.rect.w*x.rect.h>r.w*r.h).sort((a,b)=>a.rect.w*a.rect.h-b.rect.w*b.rect.h)[0];
+  if(!s)return;
+  toastBtn(`「${k.name}」在「${s.name}」範圍內`,`放進 ${s.name}`,()=>{
+    const q=s.rect;k.rect={x:clamp((r.x-q.x)/q.w,0,1),y:clamp((r.y-q.y)/q.h,0,1),w:clamp(r.w/q.w,.01,1),h:clamp(r.h/q.h,.01,1)};
+    k.rect.w=Math.min(k.rect.w,1-k.rect.x);k.rect.h=Math.min(k.rect.h,1-k.rect.y);
+    k.parentId=s.id;sel=null;toast(`已放進「${s.name}」`);commit();regenChain(s.id);regenChain(p.id);
+  });
+}
+
+/* ---------- presets: palette, placing, composite image ---------- */
+const narrow=()=>matchMedia('(max-width:820px)').matches;
+let palSig='';
+function renderPal(){
+  const el=$('#pal');if(nav.t==='home')palOpen=false;
+  document.body.classList.toggle('pal-open',palOpen);
+  if(!palOpen){el.hidden=true;palSig='';return}
+  el.hidden=false;
+  const sig=`${PRESETS.length}|${PEXT}|${placingPreset}`;if(sig===palSig)return;palSig=sig;
+  const top=el.querySelector('.pal-b')?.scrollTop||0;
+  const grp=(role,title)=>`<h4>${title}</h4><div class="pgrid">${PRESETS.filter(p=>p.role===role).map(p=>`<button class="pcard ${placingPreset===p.id?'on':''}" draggable="true" data-preset="${esc(p.id)}" title="${esc(p.name)}"><img src="${esc(presetUrl(p.id,'front'))}" alt="" loading="lazy" draggable="false"><span>${esc(p.name)}</span></button>`).join('')}</div>`;
+  el.innerHTML=`<div class="pal-h"><b>預設容器</b><button class="btn sm" data-act="pal-close">關閉</button></div><div class="pal-b"><p>點選圖案後，在圖上點一下或拖曳畫出範圍來放置；電腦版也可以直接把圖案拖到圖上。</p>${grp('parent','家具（父容器）')}${grp('child','收納（子容器）')}</div>`;
+  el.querySelector('.pal-b').scrollTop=top;
+}
+function pickPreset(id){
+  if(nav.t==='home')return;
+  placingPreset=placingPreset===id?null:id;placing=null;drawOnly=false;edit=false;sel=null;
+  if(placingPreset&&narrow())palOpen=false;
+  render();if(placingPreset)$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function stageCands(ctx){
+  if(ctx.k==='room')return tops(ctx.r.id).filter(c=>c.view===ctx.tab&&c.area).map(c=>({c,r:c.area}));
+  const out=[{c:ctx.c,r:{x:0,y:0,w:1,h:1}}];
+  const walk=(c,r)=>{for(const k of kids(c.id)){if(!k.rect)continue;const kr={x:r.x+k.rect.x*r.w,y:r.y+k.rect.y*r.h,w:k.rect.w*r.w,h:k.rect.h*r.h};out.push({c:k,r:kr});walk(k,kr)}};
+  walk(ctx.c,out[0].r);return out;
+}
+function uniqueName(base,role,parentId,roomId){
+  const sib=role==='child'?kids(parentId):tops(roomId);
+  const names=new Set(sib.map(c=>c.name));if(!names.has(base))return base;
+  let n=2;while(names.has(`${base} ${n}`))n++;return `${base} ${n}`;
+}
+function relRect(pc,cand,drop,p){
+  const pa=imgAspect(pc),[aw,ah]=p.aspect;
+  const dflt=(cx,cy)=>{let w=.5,h=w*pa*ah/aw;if(h>.9){h=.9;w=h/(pa*ah/aw)}return{x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h),w,h}};
+  if(cand&&inRect(cand,drop.pt)){
+    const qx=(drop.pt.x-cand.x)/cand.w,qy=(drop.pt.y-cand.y)/cand.h;
+    if(drop.tap||!drop.rect)return dflt(qx,qy);
+    const r=drop.rect;let x=clamp((r.x-cand.x)/cand.w,0,.97),y=clamp((r.y-cand.y)/cand.h,0,.97);
+    return{x,y,w:clamp(r.w/cand.w,.03,1-x),h:clamp(r.h/cand.h,.03,1-y)};
+  }
+  return dflt(.5,.5);
+}
+function roleDlg(o){
+  return new Promise(res=>{
+    const m=$('#modal');
+    m.innerHTML=`<form class="dlg" novalidate><h3>放置「${esc(o.p.name)}」</h3>
+    <label>名稱<input name="name" value="${esc(o.name)}" autocomplete="off"></label>
+    <label>角色<select name="role">${o.canChild?`<option value="child" ${o.role==='child'?'selected':''}>子容器（放進另一個容器）</option>`:''}<option value="parent" ${o.role==='parent'||!o.canChild?'selected':''}>${o.k==='room'?'父容器（直接放在房間圖上）':'父容器（放在房間裡，尚未放到圖上）'}</option></select></label>
+    <label data-pw>放進哪個容器<select name="parent">${o.parentOpts.map(([v,l])=>`<option value="${esc(v)}" ${v===o.parent?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label>分類<select name="tag"><option value="">（無）</option>${allTags().map(t=>`<option ${t===o.p.tag?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+    <div class="row end"><button type="button" class="btn" data-x>取消</button><button class="btn pri">放置</button></div></form>`;
+    m.hidden=false;
+    const f=m.querySelector('form'),E=f.elements;let auto=o.name;
+    const sync=()=>{f.querySelector('[data-pw]').hidden=E.role.value!=='child';
+      if(E.name.value===auto){auto=uniqueName(o.p.name,E.role.value,E.parent.value,o.roomId);E.name.value=auto}};
+    E.role.onchange=E.parent.onchange=sync;sync();E.name.focus();E.name.select();
+    const close=v=>{m.hidden=true;m.innerHTML='';document.removeEventListener('keydown',kd);res(v);if(pendingRender)setTimeout(()=>pendingRender&&render(),0)};
+    const kd=e=>{if(e.key==='Escape')close(null)};document.addEventListener('keydown',kd);
+    f.onsubmit=e=>{e.preventDefault();const name=E.name.value.trim();if(!name){E.name.focus();E.name.style.borderColor='var(--hot)';return}
+      close({name,role:E.role.value,parent:E.parent.value,tag:E.tag.value})};
+    f.querySelector('[data-x]').onclick=()=>close(null);m.onclick=e=>{if(e.target===m)close(null)};
+  });
+}
+async function startPlace(pid,drop){
+  const p=PRE[pid];opActive=false;
+  if(!p||nav.t==='home'){placingPreset=null;return render()}
+  const isRoom=nav.t==='room';
+  const ctx=isRoom?{k:'room',r:room(nav.id),tab:roomTab[nav.id]||'plan'}:{k:'cont',c:curCont()};
+  const stEl=$('#stage');
+  const cands=stageCands(ctx);
+  const hit=cands.filter(x=>!(ctx.k==='cont'&&x.c.id===ctx.c.id)&&inRect(x.r,drop.pt)).sort((a,b)=>a.r.w*a.r.h-b.r.w*b.r.h)[0];
+  const under=hit?hit.c:null,defParent=under||(ctx.k==='cont'?ctx.c:null);
+  const roomId=isRoom?ctx.r.id:topOf(ctx.c).roomId;
+  const stageIds=new Set(cands.map(x=>x.c.id));
+  const opts=[],seen=new Set();
+  const add=c=>{if(c&&!seen.has(c.id)){seen.add(c.id);opts.push([c.id,pathText('container',c.id)])}};
+  add(defParent);cands.forEach(x=>add(x.c));S.containers.forEach(add);
+  const canChild=opts.length>0;
+  let role=under?'child':(ctx.k==='cont'&&p.role==='child'?'child':p.role);
+  if(role==='child'&&!defParent&&!canChild)role='parent';
+  const parent=defParent?defParent.id:(opts[0]&&opts[0][0])||'';
+  const r0=role==='child'?'child':'parent';
+  const v=await roleDlg({p,k:ctx.k,name:uniqueName(p.name,r0,parent,roomId),role:r0,canChild,parent,parentOpts:opts,roomId});
+  placingPreset=null;
+  if(!v){render();return}
+  const tags=v.tag?[v.tag]:[];
+  if(v.role==='child'&&cont(v.parent)){
+    const pc=cont(v.parent),cand=cands.find(x=>x.c.id===pc.id);
+    const rect=relRect(pc,cand&&cand.r,drop,p);
+    const nc={id:uid(),name:v.name,parentId:pc.id,roomId:null,x:null,y:null,view:'plan',rect,area:null,img:null,preset:p.id,tags};
+    S.containers.push(nc);
+    toast(isRoom&&!stageIds.has(pc.id)?`已放進「${pc.name}」`:isRoom?`已放進「${pc.name}」，打開它就能看到`:`已新增「${v.name}」`);
+    commit();regenChain(pc.id);return;
+  }
+  if(isRoom){
+    let area=drop.rect;
+    if(!area||drop.tap){const b=stEl.getBoundingClientRect(),[aw,ah]=p.aspect;let w=.18,h=w*(ah/aw)*(b.width/b.height);if(h>.6){h=.6;w=h/((ah/aw)*(b.width/b.height))}
+      area={x:clamp(drop.pt.x-w/2,0,1-w),y:clamp(drop.pt.y-h/2,0,1-h),w,h}}
+    const nc={id:uid(),name:v.name,roomId:ctx.r.id,parentId:null,x:area.x+area.w/2,y:area.y+area.h/2,view:ctx.tab,area,rect:null,img:null,preset:p.id,tags};
+    S.containers.push(nc);toast(`已放置「${v.name}」`);commit();
+  }else{
+    S.containers.push({id:uid(),name:v.name,roomId,parentId:null,x:null,y:null,view:'plan',area:null,rect:null,img:null,preset:p.id,tags});
+    toast(`已建立父容器「${v.name}」（在「${room(roomId)?.name||''}」，尚未放到圖上）`,4500);commit();
+  }
+}
+const canGen=c=>!!(c&&c.preset&&PRE[c.preset]&&PRE[c.preset].views.includes('front')&&(!c.img||c.img.generated));
+const hasPresetKid=c=>kids(c.id).some(k=>k.preset||hasPresetKid(k));
+const imCache={};
+const loadIm=url=>imCache[url]||(imCache[url]=new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>{delete imCache[url];res(null)};i.src=url}));
+async function composeImg(c){
+  const p=PRE[c.preset],[a,b]=p.aspect,k=1600/Math.max(a,b),W=Math.round(a*k),H=Math.round(b*k);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#f4f1ea';g.fillRect(0,0,W,H);
+  let rootOk=true;
+  const draw=async(n,x,y,w,h,root)=>{
+    const im=n.preset&&PRE[n.preset]&&PRE[n.preset].views.includes('front')?await loadIm(presetUrl(n.preset,'front')):null;
+    if(im){const k=root?1:Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=root?w:im.naturalWidth*k,dh=root?h:im.naturalHeight*k;g.imageSmoothingQuality='high';g.drawImage(im,root?x:x+(w-dw)/2,root?y:y+(h-dh)/2,dw,dh)}
+    else if(root)rootOk=false;
+    else{
+      g.fillStyle='#e9dcc4';g.strokeStyle='#1f2a33';g.lineWidth=Math.max(2,Math.min(w,h)*.03);
+      g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,Math.min(w,h)*.12);else g.rect(x,y,w,h);g.fill();g.stroke();
+      const fs=Math.max(14,Math.min(h*.4,w/Math.max(2,[...n.name].length)*1.1));g.fillStyle='#1f2a33';g.font=`700 ${fs}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(n.name,x+w/2,y+h/2,w*.92);
+    }
+    for(const kd of kids(n.id))if(kd.rect)await draw(kd,x+kd.rect.x*w,y+kd.rect.y*h,kd.rect.w*w,kd.rect.h*h,false);
+  };
+  await draw(c,0,0,W,H,true);
+  if(!rootOk)return null;
+  try{return{src:cv.toDataURL('image/jpeg',.85),w:W,h:H,generated:true}}catch(e){toast('無法儲存成圖片（瀏覽器限制）');return null}
+}
+async function regen(id,force){
+  let c=cont(id);if(!canGen(c))return false;
+  if(!force&&!hasPresetKid(c)){if(c.img){c.img=null;save();Sync.schedule();softRender()}return false}
+  const img=await composeImg(c);if(!img)return false;
+  c=cont(id);if(!canGen(c))return false;
+  if(Sync.on){try{img.path=await Sync.upload(img)}catch(e){}}
+  c.img=img;save();Sync.schedule();softRender();return true;
+}
+let regenQ=Promise.resolve();
+const regenChain=id=>{regenQ=regenQ.then(async()=>{let c=cont(id);while(c){if(canGen(c))await regen(c.id);c=cont(c.parentId)}}).catch(()=>{});return regenQ};
+let toastFn=null;
+function toastBtn(m,label,fn,ms=7000){const t=$('#toast');t.innerHTML=`${esc(m)}<button type="button" data-tact>${esc(label)}</button>`;toastFn=fn;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;toastFn=null},ms)}
+$('#toast').addEventListener('click',e=>{if(e.target.closest('[data-tact]')&&toastFn){const f=toastFn;toastFn=null;$('#toast').hidden=true;f()}});
+
+/* ---------- duplicate ---------- */
+function cloneCont(src,parentId,opts){
+  const n={...src,id:uid(),parentId,tags:[...(src.tags||[])],img:src.img?{...src.img}:null,rect:src.rect?{...src.rect}:null,area:src.area?{...src.area}:null};
+  S.containers.push(n);
+  if(opts.items)itemsIn(src.id).forEach(i=>S.items.push({...i,id:uid(),containerId:n.id,img:i.img?{...i.img}:null}));
+  if(opts.kids)kids(src.id).forEach(k=>cloneCont(k,n.id,opts));
+  return n;
+}
+async function dupCont(id){
+  const c=cont(id);if(!c)return;
+  const v=await ask(`複製「${c.name}」`,[{k:'name',label:'名稱',value:`${c.name} 副本`,req:1},
+    {k:'kids',type:'select',label:'包含子容器',options:[['1','是'],['','否']],value:'1'},
+    {k:'items',type:'select',label:'包含物品',options:[['','否'],['1','是']],value:''}],'複製');
+  if(!v)return;
+  const n=cloneCont(c,c.parentId,{kids:!!v.kids,items:!!v.items});n.name=v.name;
+  const o=.03,sh=(r)=>{r.x=Math.min(r.x+o,1-r.w);r.y=Math.min(r.y+o,1-r.h)};
+  if(n.rect)sh(n.rect);else if(n.area){sh(n.area);n.x=n.area.x+n.area.w/2;n.y=n.area.y+n.area.h/2}
+  else if(n.x!=null){n.x=Math.min(n.x+o,1);n.y=Math.min(n.y+o,1)}
+  toast(`已複製為「${n.name}」`);commit();go('container',n.id);
 }
 
 /* ---------- moving ---------- */
@@ -500,13 +894,22 @@ async function movePicker(t,id){
 
 /* ---------- actions ---------- */
 async function act(a,id,el){
-  const curC=()=>nav.t==='item'?cont(item(nav.id).containerId):cont(nav.id);
+  const curC=curCont;
   switch(a){
   case 'menu':document.body.classList.toggle('side-open');break;
   case 'fold':closed.has(id)?closed.delete(id):closed.add(id);renderSide();break;
   case 'tab':roomTab[nav.id]=id;render();break;
-  case 'edit':edit=!edit;placing=null;drawOnly=false;render();break;
-  case 'cancel-place':placing=null;drawOnly=false;render();break;
+  case 'edit':{const was=edit;edit=!edit;placing=null;placingPreset=null;drawOnly=false;sel=null;render();
+    if(was&&nav.t!=='room'&&nav.t!=='home'){const cc=curCont();if(cc)regenChain(cc.id)}break}
+  case 'cancel-place':placing=null;placingPreset=null;drawOnly=false;render();break;
+  case 'snap':snapOn=!snapOn;try{localStorage.setItem('whereisit.snap',snapOn?'1':'0')}catch(e){}render();toast(snapOn?'自動對齊：開（按住 Alt 可暫時關閉）':'自動對齊：關');break;
+  case 'palette':palOpen=!palOpen;render();break;
+  case 'pal-close':palOpen=false;render();break;
+  case 'dup-cont':dupCont(id);break;
+  case 'save-img':{const c=curC();toast('正在產生圖片…');const ok=await regen(c.id,true);toast(ok?'已儲存成圖片，容器現在使用這張組合圖':'無法產生圖片');break}
+  case 'tag':{const c=curC();const t=id;c.tags=c.tags||[];c.tags=c.tags.includes(t)?c.tags.filter(x=>x!==t):[...c.tags,t].slice(0,20);commit();break}
+  case 'tag-add':{const c=curC();const v=await ask('新增自訂標籤',[{k:'t',label:'標籤名稱（最多 20 字）',req:1}],'加入');
+    if(v){const t=v.t.slice(0,20);c.tags=c.tags||[];if(!c.tags.includes(t)&&c.tags.length<20)c.tags.push(t);commit()}break}
   case 'draw-area':{placing=id;drawOnly=true;edit=false;const c0=cont(id);if(c0.x!=null&&c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
   case 'area-off':{const c=cont(id);c.area=null;commit();toast(`「${c.name}」已改成標記點`);break}
   case 'clear-hi':hi=new Set();hiTarget=null;render();break;
@@ -518,13 +921,13 @@ async function act(a,id,el){
   case 'room-img':{const f=await pickPhoto();const img=await photo(f,2000);if(img){const r=room(nav.id);r.views=r.views||{};r.views[roomTab[r.id]||'plan']={img};commit()}break}
   case 'room-img-clear':{const r=room(nav.id);delete r.views[roomTab[r.id]||'plan'];commit();break}
   case 'add-top':{const r=room(nav.id);const v=await ask(`在「${r.name}」新增容器`,[{k:'name',label:'名稱（例如：書桌、衣櫃）',req:1},{k:'photo',type:'file',label:'照片（可之後再拍）'}],'新增');
-    if(v){const c={id:uid(),name:v.name,roomId:r.id,parentId:null,x:null,y:null,view:roomTab[r.id]||'plan',img:await photo(v.photo)};S.containers.push(c);placing=c.id;drawOnly=false;edit=false;commit();toast('點一下圖上放置，或拖曳畫出範圍')}break}
+    if(v){const c={id:uid(),name:v.name,roomId:r.id,parentId:null,x:null,y:null,view:roomTab[r.id]||'plan',img:await photo(v.photo),preset:null,tags:[]};S.containers.push(c);placing=c.id;drawOnly=false;edit=false;commit();toast('點一下圖上放置，或拖曳畫出範圍')}break}
   case 'place':{placing=id;drawOnly=false;edit=false;const c0=cont(id);if(c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
   case 'cont-img':{const f=await pickPhoto();const img=await photo(f);if(img){curC().img=img;commit();if(kids(curC().id).length)toast('照片已更新；如果框線位置不對，按「畫子容器」調整')}break}
-  case 'cont-img-clear':curC().img=null;commit();break;
+  case 'cont-img-clear':{const c=curC();c.img=null;commit();regenChain(c.id);break}
   case 'rename-cont':{const c=cont(id);const v=await ask('重新命名',[{k:'name',label:'名稱',value:c.name,req:1}]);if(v){c.name=v.name;commit()}break}
   case 'del-cont':{const c=cont(id);const n=countDeep(id);
-    if(await confirmBox(`刪除「${c.name}」？`,n?`裡面的子容器和 ${n} 件物品也會一起刪除，無法復原。`:'無法復原。')){const p=c.parentId;const rid=topOf(c).roomId;delCont(id);nav=p?{t:'container',id:p}:{t:'room',id:rid};commit()}break}
+    if(await confirmBox(`刪除「${c.name}」？`,n?`裡面的子容器和 ${n} 件物品也會一起刪除，無法復原。`:'無法復原。')){const p=c.parentId;const rid=topOf(c).roomId;delCont(id);nav=p?{t:'container',id:p}:{t:'room',id:rid};commit();if(p)regenChain(p)}break}
   case 'move-cont':movePicker('container',id);break;
   case 'add-item':{const c=curC();const v=await ask(`新增物品到「${c.name}」`,[{k:'name',label:'物品名稱',req:1},{k:'note',type:'textarea',label:'備註（選填）'},{k:'photo',type:'file',label:'照片（選填）'}],'新增');
     if(v){S.items.push({id:uid(),name:v.name,note:v.note,containerId:c.id,img:await photo(v.photo,800)});commit()}break}
@@ -560,7 +963,7 @@ async function exportData(){
 }
 const okSrc=v=>typeof v==='string'&&/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v);
 const okPath=v=>typeof v==='string'&&/^[0-9a-f-]{36}\/[A-Za-z0-9_.-]{1,80}$/.test(v);
-const okImg=i=>{if(!i||!(i.w>0&&i.h>0))return null;const o={w:+i.w,h:+i.h};if(okSrc(i.src))o.src=i.src;if(okPath(i.path))o.path=i.path;return o.src||o.path?o:null};
+const okImg=i=>{if(!i||!(i.w>0&&i.h>0))return null;const o={w:+i.w,h:+i.h};if(okSrc(i.src))o.src=i.src;if(okPath(i.path))o.path=i.path;if(i.generated===true)o.generated=true;return o.src||o.path?o:null};
 const num=(v,a=0,b=1)=>v==null||isNaN(+v)?null:clamp(+v,a,b);
 function clean(d){
   const str=v=>String(v??'').slice(0,200);
@@ -568,6 +971,7 @@ function clean(d){
   const containers=(Array.isArray(d.containers)?d.containers:[]).filter(c=>c&&c.id).map(c=>({id:str(c.id),name:str(c.name)||'容器',parentId:c.parentId?str(c.parentId):null,roomId:c.roomId?str(c.roomId):null,
     x:num(c.x),y:num(c.y),view:VIEWS.some(v=>v[0]===c.view)?c.view:'plan',img:okImg(c.img),
     rect:c.rect?{x:num(c.rect.x),y:num(c.rect.y),w:num(c.rect.w,.01),h:num(c.rect.h,.01)}:null,
+    preset:/^[\w-]{1,40}$/.test(String(c.preset??''))?String(c.preset):null,tags:(Array.isArray(c.tags)?[...new Set(c.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,20)))]:[]).slice(0,20),
     area:c.area&&[c.area.x,c.area.y,c.area.w,c.area.h].every(v=>v!=null&&!isNaN(+v))?{x:num(c.area.x),y:num(c.area.y),w:num(c.area.w,.01),h:num(c.area.h,.01)}:null}));
   const items=(Array.isArray(d.items)?d.items:[]).filter(i=>i&&i.id).map(i=>({id:str(i.id),name:str(i.name)||'物品',note:String(i.note??'').slice(0,2000),containerId:str(i.containerId),img:okImg(i.img)}));
   return{rooms,containers,items};
@@ -584,7 +988,7 @@ async function importData(file,replace){
 
 /* ---------- realtime sync (Supabase) ---------- */
 const KIND={rooms:'room',containers:'container',items:'item'},ARR={room:'rooms',container:'containers',item:'items'};
-const ser=o=>JSON.stringify(o,(k,v)=>k==='img'&&v&&v.path?{path:v.path,w:v.w,h:v.h}:v);
+const ser=o=>JSON.stringify(o,(k,v)=>k==='img'&&v&&v.path?{path:v.path,w:v.w,h:v.h,...(v.generated?{generated:true}:{})}:v);
 const pathsIn=js=>[...String(js).matchAll(/"path":"([^"]+)"/g)].map(m=>m[1]);
 function explainSyncError(err){
   const e=err||{},msg=String(e.message||(typeof err==='string'?err:'')||''),low=msg.toLowerCase();
@@ -814,9 +1218,10 @@ function runSearch(){
   if(!q){resEl.hidden=true;return}
   const hit=s=>String(s||'').toLowerCase().includes(q);
   const its=S.items.filter(i=>hit(i.name)||hit(i.note)).slice(0,20);
-  const cs=S.containers.filter(c=>hit(c.name)).slice(0,8);
-  const row=(t,id,name)=>`<button data-loc="${t}:${id}"><b>${esc(name)}</b><small>${esc(pathText(t,id))}</small></button>`;
-  resEl.innerHTML=its.map(i=>row('item',i.id,i.name)).join('')+cs.map(c=>row('container',c.id,c.name)).join('')||`<div class="none">找不到「${esc(qEl.value.trim())}」</div>`;
+  const tagHit=c=>(c.tags||[]).find(t=>hit(t));
+  const cs=S.containers.filter(c=>hit(c.name)||tagHit(c)).slice(0,12);
+  const row=(t,id,name,extra)=>`<button data-loc="${t}:${id}"><b>${esc(name)}</b><small>${esc(pathText(t,id))}${extra?' · '+esc(extra):''}</small></button>`;
+  resEl.innerHTML=its.map(i=>row('item',i.id,i.name)).join('')+cs.map(c=>row('container',c.id,c.name,tagHit(c)?'分類：'+tagHit(c):'')).join('')||`<div class="none">找不到「${esc(qEl.value.trim())}」</div>`;
   resEl.hidden=false;
 }
 qEl.addEventListener('input',runSearch);
@@ -827,15 +1232,17 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.srch'))resEl.
 
 /* ---------- global events ---------- */
 document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-act],[data-go],[data-mk],[data-rc]');if(!a||a.closest('#res'))return;
+  const a=e.target.closest('[data-act],[data-go],[data-mk],[data-rc],[data-preset]');if(!a||a.closest('#res'))return;
+  if(a.dataset.preset)return pickPreset(a.dataset.preset);
   if(a.dataset.act)return act(a.dataset.act,a.dataset.id,a);
   if(a.dataset.go){const[t,id]=a.dataset.go.split(':');document.body.classList.remove('side-open');return go(t,id)}
-  if(a.dataset.mk&&!edit&&!placing)return go('container',a.dataset.mk);
-  if(a.dataset.rc&&!edit)return go('container',a.dataset.rc);
+  if(a.dataset.mk&&!edit&&!placing&&!placingPreset)return go('container',a.dataset.mk);
+  if(a.dataset.rc&&!edit&&!placingPreset)return go('container',a.dataset.rc);
 });
 document.addEventListener('click',e=>{if(document.body.classList.contains('side-open')&&!e.target.closest('aside,.menu'))document.body.classList.remove('side-open')});
 document.addEventListener('dragstart',e=>{const d=e.target.closest?.('[data-drag]');if(!d)return;dragging=d.dataset.drag;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';d.classList.add('dragging')});
-document.addEventListener('dragend',e=>{dragging=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
+document.addEventListener('dragstart',e=>{const d=e.target.closest?.('[data-preset]');if(!d)return;dragPreset=d.dataset.preset;e.dataTransfer.setData('text/plain','preset:'+dragPreset);e.dataTransfer.effectAllowed='copy'});
+document.addEventListener('dragend',e=>{dragPreset=null;dragging=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
 document.addEventListener('dragover',e=>{const t=e.target.closest?.('[data-drop]');document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));if(t&&canDrop(dragging,t.dataset.drop)){e.preventDefault();e.dataTransfer.dropEffect='move';t.classList.add('over')}});
 document.addEventListener('drop',e=>{const t=e.target.closest?.('[data-drop]');if(!t||!dragging)return;e.preventDefault();const s=dragging;dragging=null;doMove(s,t.dataset.drop)});
 
@@ -850,30 +1257,34 @@ function demoData(){
   S={v:1,demo:true,
     rooms:[{id:R1,name:'臥室',views:{}},{id:R2,name:'客廳',views:{}}],
     containers:[
-      {id:'c-desk',name:'書桌',roomId:R1,parentId:null,x:.25,y:.29,area:{x:.12,y:.22,w:.26,h:.14},view:'plan',img:desk},
-      {id:'c-dl1',name:'抽屜(左上)',parentId:'c-desk',rect:{x:.1125,y:.32,w:.325,h:.21}},
-      {id:'c-dl2',name:'抽屜(左下)',parentId:'c-desk',rect:{x:.1125,y:.55,w:.325,h:.21}},
-      {id:'c-dm',name:'中間抽屜',parentId:'c-desk',rect:{x:.475,y:.32,w:.4125,h:.1}},
-      {id:'c-ward',name:'衣櫃',roomId:R1,parentId:null,x:.87,y:.5,area:{x:.8,y:.2,w:.14,h:.6},view:'plan',img:ward},
-      {id:'c-w1',name:'第一層',parentId:'c-ward',rect:{x:.1333,y:.075,w:.7333,h:.2125}},
-      {id:'c-w2',name:'第二層',parentId:'c-ward',rect:{x:.1333,y:.3,w:.7333,h:.2125}},
-      {id:'c-w3',name:'第三層',parentId:'c-ward',rect:{x:.1333,y:.525,w:.7333,h:.2125}},
-      {id:'c-w4',name:'第四層',parentId:'c-ward',rect:{x:.1333,y:.75,w:.7333,h:.175}},
+      {id:'c-desk',name:'書桌',roomId:R1,parentId:null,x:.25,y:.29,area:{x:.12,y:.22,w:.26,h:.14},view:'plan',img:desk,preset:'desk',tags:['書桌']},
+      {id:'c-dl1',name:'抽屜(左上)',parentId:'c-desk',rect:{x:.1125,y:.32,w:.325,h:.21},tags:['抽屜']},
+      {id:'c-dl2',name:'抽屜(左下)',parentId:'c-desk',rect:{x:.1125,y:.55,w:.325,h:.21},tags:['抽屜']},
+      {id:'c-dm',name:'中間抽屜',parentId:'c-desk',rect:{x:.475,y:.32,w:.4125,h:.1},tags:['抽屜']},
+      {id:'c-ward',name:'衣櫃',roomId:R1,parentId:null,x:.87,y:.5,area:{x:.8,y:.2,w:.14,h:.6},view:'plan',img:ward,tags:['衣櫃']},
+      {id:'c-w1',name:'第一層',parentId:'c-ward',rect:{x:.1333,y:.075,w:.7333,h:.2125},tags:['層板']},
+      {id:'c-w2',name:'第二層',parentId:'c-ward',rect:{x:.1333,y:.3,w:.7333,h:.2125},tags:['層板']},
+      {id:'c-w3',name:'第三層',parentId:'c-ward',rect:{x:.1333,y:.525,w:.7333,h:.2125},tags:['層板']},
+      {id:'c-w4',name:'第四層',parentId:'c-ward',rect:{x:.1333,y:.75,w:.7333,h:.175},tags:['層板']},
+      {id:'c-dresser',name:'斗櫃',roomId:R1,parentId:null,x:.52,y:.7,area:{x:.45,y:.6,w:.15,h:.2},view:'plan',img:null,preset:'dresser',tags:['櫃子']},
+      {id:'c-dr1',name:'抽屜 1',parentId:'c-dresser',rect:{x:.168,y:.192,w:.672,h:.131},preset:'drawer',tags:['抽屜']},
+      {id:'c-dr2',name:'抽屜 2',parentId:'c-dresser',rect:{x:.168,y:.348,w:.672,h:.131},preset:'drawer',tags:['抽屜']},
       {id:'c-tv',name:'電視櫃',roomId:R2,parentId:null,x:.5,y:.85,view:'plan',img:null}
     ],
     items:[
       {id:'i1',name:'剪刀',note:'紅色握把',containerId:'c-dl1'},{id:'i2',name:'透明膠帶',note:'',containerId:'c-dl1'},
       {id:'i3',name:'備用鑰匙',note:'大門＋信箱',containerId:'c-dl2'},{id:'i4',name:'護照',note:'在藍色資料夾裡',containerId:'c-dm'},
       {id:'i5',name:'冬季外套',note:'',containerId:'c-w2'},{id:'i6',name:'延長線',note:'6 孔',containerId:'c-w4'},
-      {id:'i7',name:'行李箱束帶',note:'',containerId:'c-w1'},{id:'i8',name:'3 號電池',note:'',containerId:'c-tv'},{id:'i9',name:'遙控器',note:'冷氣',containerId:'c-tv'}
+      {id:'i7',name:'行李箱束帶',note:'',containerId:'c-w1'},{id:'i10',name:'螺絲起子組',note:'',containerId:'c-dr1'},{id:'i8',name:'3 號電池',note:'',containerId:'c-tv'},{id:'i9',name:'遙控器',note:'冷氣',containerId:'c-tv'}
     ]};
-  S.containers.forEach(c=>{c.img=c.img||null;if(c.parentId){c.roomId=null;c.x=null;c.y=null}});
+  S.containers.forEach(c=>{c.img=c.img||null;c.preset=c.preset||null;c.tags=c.tags||[];if(c.parentId){c.roomId=null;c.x=null;c.y=null}});
   S.items.forEach(i=>i.img=null);
 }
 
 /* ---------- start ---------- */
 (async()=>{
   await DB.open();
+  await loadPresets();
   const saved=await DB.get();
   if(saved&&Array.isArray(saved.rooms))S=saved;else demoData();
   try{navigator.storage?.persist?.()}catch(e){}
