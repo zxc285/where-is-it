@@ -1,0 +1,16 @@
+{
+  "name": "東西在哪",
+  "short_name": "東西在哪",
+  "description": "拍照建立櫃子、抽屜，記錄物品放在哪裡，搜尋一下就找到。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f0eb",
+  "theme_color": "#1f2a33",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

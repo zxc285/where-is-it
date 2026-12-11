@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>東西在哪</title>
+<meta name="claude:search" content="A home storage finder app: photograph cabinets and desks, draw boxes on the photo to mark drawers and shelves, place furniture on a room floor plan, and record which items sit in which container. Search an item to see a breadcrumb path and a pulsing marker on the plan, then tap through to the drawer. Items move by drag and drop in a sidebar tree; data is shared as an export file. Like a home inventory or where-did-I-put-it organizer.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f2a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical household tool; short labels, no fuss.
+   IDEA: a label-maker tag on a storage box: yellow tape marks where things are.
+   PICTURE: the room plan and the cabinet photo, with pulsing yellow tags and framed drawers.
+   COLOUR and TYPE: slate header, paper ground, label-tape yellow accent, signal orange for "found"; Noto Sans TC.
+   LAYOUT: header with search, tree sidebar (drawer on phones), main stage with breadcrumb above. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f0eb,#14171a);--panel:light-dark(#ffffff,#1d2125);--ink:light-dark(#1b1e21,#eceae5);
+--mute:light-dark(#686d72,#9aa0a6);--line:light-dark(#dcd8cf,#2e343a);--soft:light-dark(#f7f5f1,#181b1f);
+--deep:#1f2a33;--tape:#ffc82e;--tape-ink:#1b1e21;--hot:#ff5a2e;--danger:light-dark(#c0392b,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.top{height:60px;background:var(--deep);color:#fff;display:flex;align-items:center;gap:12px;padding:0 max(2vw,12px)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;letter-spacing:.02em;white-space:nowrap}
+.brand b{background:var(--tape);color:var(--tape-ink);padding:1px 7px;border-radius:3px;transform:rotate(-2deg);display:inline-block}
+.srch{position:relative;flex:1;max-width:560px;margin-inline:auto}
+.srch input{width:100%;height:42px;border-radius:21px;border:0;padding:0 16px 0 40px;background:#ffffff1f;color:#fff;font-size:16px}
+.srch input::placeholder{color:#ffffffa0}
+.srch input:focus{background:#fff;color:#1b1e21;outline:none}
+.srch>svg{position:absolute;left:13px;top:11px;color:#ffffffb0;pointer-events:none}
+.srch input:focus~svg{color:#555}
+.res{position:absolute;top:48px;left:0;right:0;background:var(--panel);color:var(--ink);border-radius:12px;box-shadow:0 12px 40px #0004;max-height:60vh;overflow:auto;z-index:40;padding:6px}
+.res button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px}
+.res button:hover,.res button:focus{background:var(--soft)}
+.res small{display:block;color:var(--mute);font-size:13px}
+.res .none{padding:12px;color:var(--mute)}
+.tb{height:42px;min-width:42px;border-radius:21px;border:0;background:#ffffff1a;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;white-space:nowrap}
+.tb:hover{background:#ffffff33}
+.menu{display:none}
+.dot{width:10px;height:10px;border-radius:50%;background:#8a949c;flex:none}
+.dot.ok{background:#3ddc84}.dot.busy{background:var(--tape)}.dot.err{background:var(--hot)}
+.code{font:700 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:10px;text-align:center;user-select:all}
+.dlg .row.wrap{flex-wrap:wrap}
+
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100dvh - 60px)}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px 8px 40px}
+main{overflow:auto;padding:18px clamp(14px,3vw,36px) 60px}
+.side-h{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 10px}
+.side-h b{font-size:13px;color:var(--mute);font-weight:500}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{padding-left:16px}
+.node{display:flex;align-items:center;gap:4px;min-height:36px;padding:2px 8px 2px 2px;border-radius:8px;cursor:pointer;user-select:none;border:2px solid transparent}
+.node:hover{background:var(--soft)}
+.node.cur{background:color-mix(in srgb,var(--tape) 28%,transparent)}
+.node.over{border-color:var(--tape);background:color-mix(in srgb,var(--tape) 18%,transparent)}
+.node.room{font-weight:700}
+.node.i{color:var(--mute);font-size:15px}
+.node.i::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5;margin:0 9px 0 10px;flex:none}
+.node .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node small{color:var(--mute);font-size:12px}
+.node.hot{color:var(--hot);font-weight:700}
+.car{width:26px;height:26px;border:0;background:none;color:var(--mute);border-radius:6px;padding:0;flex:none;font-size:12px}
+.car:hover{background:var(--line)}
+.dragging{opacity:.45}
+
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 6px;font-size:15px}
+.crumb button{border:0;background:none;padding:4px 6px;border-radius:6px;color:var(--mute)}
+.crumb button:hover{background:var(--line);color:var(--ink)}
+.crumb button.last{color:var(--ink);font-weight:700}
+.crumb i{color:var(--mute);font-style:normal}
+.crumb.loc{background:var(--tape);color:var(--tape-ink);border-radius:10px;padding:6px 8px 6px 12px;margin-bottom:12px}
+.crumb.loc button,.crumb.loc i{color:var(--tape-ink)}
+.crumb.loc button:hover{background:#0001}
+.crumb.loc .x{margin-left:auto;font-size:14px}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:2px 0 12px;text-wrap:balance}
+h2{font-size:18px;margin:26px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.btn{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 14px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--deep);color:#fff;border-color:var(--deep)}
+.btn.tape{background:var(--tape);color:var(--tape-ink);border-color:var(--tape);font-weight:700}
+.btn.on{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.btn.danger{color:var(--danger)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:10px 14px;border-bottom:3px solid transparent;white-space:nowrap;color:var(--mute)}
+.tabs button.on{color:var(--ink);border-color:var(--tape);font-weight:700}
+.hint{font-size:14px;color:var(--mute);margin:8px 0}
+.hint.go{color:var(--ink);background:color-mix(in srgb,var(--hot) 14%,transparent);border-radius:8px;padding:8px 12px}
+
+.stage{position:relative;overflow:hidden;border-radius:12px;background:var(--panel);box-shadow:0 1px 0 var(--line),0 8px 30px #0000000f;user-select:none;-webkit-user-select:none}
+.stage>img{position:absolute;max-width:none;pointer-events:none}
+.stage.blank{background-color:var(--panel);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:5% 6.6667%;border:2px solid var(--ink)}
+.stage.nophoto{display:grid;place-items:center;color:var(--mute);font-size:15px;border:2px dashed var(--line);background:var(--soft)}
+.stage.edit,.stage.placing{touch-action:none;outline:3px dashed var(--tape);outline-offset:3px}
+.stage.placing{cursor:crosshair}
+.mk{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;z-index:2}
+.mk::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--tape);border:3px solid var(--tape-ink);box-shadow:0 2px 6px #0005}
+.mk span{background:var(--tape-ink);color:#fff;font-size:13px;padding:1px 8px;border-radius:4px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.mk.hot::before{background:var(--hot);border-color:#fff;animation:pulse 1.2s infinite}
+.mk.hot span{background:var(--hot)}
+.stage.edit .mk{cursor:grab}
+.mk.over::before{transform:scale(1.4)}
+.rc{position:absolute;border:3px solid var(--tape);border-radius:4px;background:color-mix(in srgb,var(--tape) 12%,transparent);cursor:pointer;z-index:2}
+.rc:hover{background:color-mix(in srgb,var(--tape) 28%,transparent)}
+.rc span{position:absolute;left:-3px;top:-3px;background:var(--tape);color:var(--tape-ink);font-size:13px;font-weight:700;padding:0 7px;border-radius:3px 0 4px 0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rc.hot{border-color:var(--hot);animation:pulse 1.2s infinite}
+.rc.hot span{background:var(--hot);color:#fff}
+.rc.over{background:color-mix(in srgb,var(--tape) 40%,transparent)}
+.rc.draw{border-style:dashed;pointer-events:none}
+.stage.edit .rc{cursor:move}
+.rc i{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;background:#fff;border:3px solid var(--tape-ink);border-radius:50%;cursor:nwse-resize}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--hot) 70%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+@media(prefers-reduced-motion:reduce){.mk.hot::before,.rc.hot{animation:none}}
+
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{display:flex;align-items:center;gap:10px}
+.row.end{justify-content:flex-end}
+.li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.li.hot{border:2px solid var(--hot);background:color-mix(in srgb,var(--hot) 8%,var(--panel))}
+.li .t{flex:1}
+.li .t b{display:block;font-weight:500}
+.li .t small{color:var(--mute);font-size:13px}
+.li .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.th{width:44px;height:44px;border-radius:8px;background:var(--soft) center/cover no-repeat;flex:none;border:1px solid var(--line)}
+.li[draggable=true]{cursor:grab}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px;text-align:left;display:grid;gap:4px}
+.card:hover{border-color:var(--mute)}
+.card b{font-size:18px}
+.card small{color:var(--mute)}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:14px;color:var(--mute)}
+
+#modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:50;padding:16px}
+#modal[hidden]{display:none}
+.dlg{background:var(--panel);border-radius:16px;padding:20px;width:min(440px,100%);max-height:90dvh;overflow:auto;display:grid;gap:12px;box-shadow:0 20px 60px #0006}
+.dlg h3{margin:0;font-size:19px}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.dlg input:not([type=file]),.dlg select,.dlg textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.dlg textarea{min-height:70px;resize:vertical}
+.dlg p{margin:0;color:var(--ink);font-size:15px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 18px;border-radius:24px;z-index:60;font-size:15px;box-shadow:0 8px 30px #0004;max-width:90vw}
+#toast[hidden]{display:none}
+
+@media(max-width:820px){
+  .brand span{display:none}
+  .menu{display:inline-flex;padding:0}
+  .tb .lb{display:none}
+  .tb{padding:0}
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;top:60px;bottom:0;left:0;width:min(86vw,330px);z-index:30;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #0005}
+  body.side-open aside{transform:none}
+  body.side-open::after{content:"";position:fixed;inset:60px 0 0;background:#0004;z-index:20}
+  .li{flex-wrap:wrap}
+  .li .acts{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="tb menu" data-act="menu" aria-label="開啟目錄"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div class="brand"><b>東西</b><span>在哪</span></div>
+  <div class="srch">
+    <input id="q" type="search" placeholder="搜尋物品或容器，例如：剪刀" autocomplete="off" aria-label="搜尋">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <div class="res" id="res" hidden></div>
+  </div>
+  <button class="tb" data-act="share" aria-label="同步與分享"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span class="lb" id="syncLb">同步</span><span class="dot" id="dot"></span></button>
+</header>
+<div class="app">
+  <aside id="side" aria-label="空間目錄"></aside>
+  <main id="main"><p class="hint">載入中…</p></main>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" hidden></div>
+<input type="file" id="pick" accept="image/*" hidden>
+<input type="file" id="imp" accept="application/json,.json" hidden>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const VIEWS=[['plan','平面圖'],['N','北面牆'],['E','東面牆'],['S','南面牆'],['W','西面牆']];
+const vname=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
+
+let S={v:1,rooms:[],containers:[],items:[]};
+let nav={t:'home',id:null},hi=new Set(),hiTarget=null,edit=false,placing=null,dragging=null;
+const roomTab={},closed=new Set();
+
+/* ---------- storage (IndexedDB, falls back to memory) ---------- */
+const DB={db:null,
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('whereisit',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.db=null}},
+  get(k='state'){if(!this.db)return Promise.resolve(null);return new Promise(res=>{try{const t=this.db.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>res(t.result||null);t.onerror=()=>res(null)}catch(e){res(null)}})},
+  put(v,k='state'){if(!this.db)return;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){toast('儲存失敗：空間可能不足')}}
+};
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>DB.put(S),250)};
+const commit=()=>{save();render();Sync.schedule()};
+
+/* ---------- lookups ---------- */
+const room=id=>S.rooms.find(r=>r.id===id);
+const cont=id=>S.containers.find(c=>c.id===id);
+const item=id=>S.items.find(i=>i.id===id);
+const kids=id=>S.containers.filter(c=>c.parentId===id);
+const itemsIn=id=>S.items.filter(i=>i.containerId===id);
+const tops=rid=>S.containers.filter(c=>!c.parentId&&c.roomId===rid);
+const topOf=c=>{while(c&&c.parentId)c=cont(c.parentId);return c};
+const isAnc=(a,b)=>{let c=cont(b);while(c){if(c.id===a)return true;c=cont(c.parentId)}return false};
+const countDeep=id=>{let n=itemsIn(id).length;for(const k of kids(id))n+=countDeep(k.id);return n};
+function pathOf(t,id){
+  const out=[];let c;
+  if(t==='room'){const r=room(id);return r?[{t:'room',id,name:r.name}]:[]}
+  if(t==='item'){const it=item(id);if(!it)return[];out.unshift({t:'item',id,name:it.name});c=cont(it.containerId)}
+  else c=cont(id);
+  while(c){out.unshift({t:'container',id:c.id,name:c.name});if(!c.parentId){const r=room(c.roomId);if(r)out.unshift({t:'room',id:r.id,name:r.name});break}c=cont(c.parentId)}
+  return out;
+}
+const pathText=(t,id)=>pathOf(t,id).map(p=>p.name).join(' › ');
+function cview(c){
+  if(c.img)return{img:c.img,box:{x:0,y:0,w:1,h:1}};
+  if(!c.parentId||!c.rect)return{img:null,box:{x:0,y:0,w:1,h:1}};
+  const p=cview(cont(c.parentId)),r=c.rect,b=p.box;
+  return{img:p.img,box:{x:b.x+r.x*b.w,y:b.y+r.y*b.h,w:r.w*b.w,h:r.h*b.h}};
+}
+const srcOf=img=>img?(img.src||(img.path&&Sync.urls[img.path])||''):'';
+function thumbStyle(img,box){
+  if(!srcOf(img))return'';
+  const px=box.w<1?box.x/(1-box.w)*100:0,py=box.h<1?box.y/(1-box.h)*100:0;
+  return `background-image:url('${esc(srcOf(img))}');background-size:${100/box.w}% ${100/box.h}%;background-position:${px}% ${py}%`;
+}
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function ask(title,fields,ok='確定',danger=false){
+  return new Promise(res=>{
+    const m=$('#modal');
+    m.innerHTML=`<form class="dlg" novalidate><h3>${esc(title)}</h3>${fields.map((f,i)=>{
+      if(f.type==='note')return `<p>${esc(f.label)}</p>`;
+      const n='f'+i;
+      if(f.type==='select')return `<label>${esc(f.label)}<select name="${n}">${f.options.map(([v,l])=>`<option value="${esc(v)}" ${v===f.value?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
+      if(f.type==='textarea')return `<label>${esc(f.label)}<textarea name="${n}">${esc(f.value||'')}</textarea></label>`;
+      if(f.type==='file')return `<label>${esc(f.label)}<input type="file" name="${n}" accept="image/*"></label>`;
+      return `<label>${esc(f.label)}<input name="${n}" value="${esc(f.value||'')}" ${f.req?'required':''}></label>`;
+    }).join('')}<div class="row end"><button type="button" class="btn" data-x>取消</button><button class="btn ${danger?'danger':'pri'}">${esc(ok)}</button></div></form>`;
+    m.hidden=false;
+    const form=m.querySelector('form');
+    const first=form.querySelector('input:not([type=file]),select,textarea');(first||form.querySelector('button.pri,button.danger')).focus();
+    const close=v=>{m.hidden=true;m.innerHTML='';document.removeEventListener('keydown',kd);res(v);if(pendingRender)setTimeout(()=>pendingRender&&render(),0)};
+    const kd=e=>{if(e.key==='Escape')close(null)};document.addEventListener('keydown',kd);
+    form.onsubmit=e=>{e.preventDefault();const out={};let bad=null;
+      fields.forEach((f,i)=>{if(f.type==='note')return;const el=form.elements['f'+i];out[f.k]=f.type==='file'?(el.files[0]||null):el.value.trim();if(f.req&&!out[f.k])bad=bad||el});
+      if(bad){bad.focus();bad.style.borderColor='var(--hot)';return}close(out)};
+    form.querySelector('[data-x]').onclick=()=>close(null);
+    m.onclick=e=>{if(e.target===m)close(null)};
+  });
+}
+const confirmBox=(title,msg,ok='刪除')=>ask(title,[{type:'note',label:msg}],ok,true);
+function pickPhoto(){return new Promise(res=>{const p=$('#pick');p.value='';p.onchange=()=>res(p.files[0]||null);p.click()})}
+async function loadImg(file,max=1600){
+  if(!file)return null;
+  const url=URL.createObjectURL(file);
+  try{
+    const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+    const w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);
+    return{src:cv.toDataURL('image/jpeg',.8),w,h};
+  }catch(e){toast('無法讀取這張圖片');return null}finally{URL.revokeObjectURL(url)}
+}
+async function photo(file,max){
+  const img=await loadImg(file,max);
+  if(img&&Sync.on){try{img.path=await Sync.upload(img)}catch(e){toast('照片上傳失敗，先存在本機，之後會跟著資料同步')}}
+  return img;
+}
+function containerOptions(excludeId){
+  const out=[];
+  const walk=(c,d)=>{if(excludeId&&(c.id===excludeId))return;out.push([c.id,'　'.repeat(d)+c.name]);kids(c.id).forEach(k=>walk(k,d+1))};
+  for(const r of S.rooms){out.push(['','── '+r.name+' ──']);tops(r.id).forEach(c=>walk(c,1))}
+  return out;
+}
+
+/* ---------- navigation ---------- */
+function go(t,id){
+  nav={t,id};edit=false;placing=null;
+  if(t==='container'){const c=topOf(cont(id));if(c&&c.view)roomTab[c.roomId]=roomTab[c.roomId]||c.view}
+  render();
+  if(t==='item')setTimeout(()=>document.querySelector(`[data-item="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}),30);
+  else $('#main').scrollTop=0;
+}
+function locate(t,id){
+  const p=pathOf(t,id);if(!p.length)return;
+  hi=new Set(p.map(x=>x.id));hiTarget={t,id};
+  $('#res').hidden=true;$('#q').blur();
+  const firstC=p.find(x=>x.t==='container');const top=firstC&&cont(firstC.id);
+  if(p[0].t==='room'&&top){roomTab[p[0].id]=top.view||'plan';go('room',p[0].id)}
+  else go(t,id);
+}
+
+/* ---------- render ---------- */
+let opActive=false,pendingRender=false;
+function render(){pendingRender=false;renderSide();renderMain()}
+function softRender(){if(opActive||!$('#modal').hidden){pendingRender=true;return}render()}
+function renderSide(){
+  const cur=(t,id)=>(nav.t===t&&nav.id===id)?'cur':'';
+  const nodeI=i=>`<li><div class="node i ${cur('item',i.id)} ${hi.has(i.id)?'hot':''}" draggable="true" data-drag="item:${i.id}" data-go="item:${i.id}"><span class="nm">${esc(i.name)}</span></div></li>`;
+  const nodeC=c=>{const ks=kids(c.id),its=itemsIn(c.id),has=ks.length+its.length,cl=closed.has(c.id);
+    return `<li><div class="node c ${cur('container',c.id)} ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}" data-go="container:${c.id}"><button class="car" data-act="fold" data-id="${c.id}" aria-label="展開或收合">${has?(cl?'▶':'▼'):''}</button><span class="nm">${esc(c.name)}</span><small>${countDeep(c.id)||''}</small></div>${cl?'':`<ul>${ks.map(nodeC).join('')}${its.map(nodeI).join('')}</ul>`}</li>`};
+  $('#side').innerHTML=`<div class="side-h"><b>拖曳物品或容器即可搬移</b><button class="btn sm" data-act="add-room">＋ 房間</button></div>
+  <ul class="tree">${S.rooms.map(r=>`<li><div class="node room ${cur('room',r.id)} ${hi.has(r.id)?'hot':''}" data-drop="room:${r.id}" data-go="room:${r.id}"><span class="car"></span><span class="nm">${esc(r.name)}</span></div><ul>${tops(r.id).map(nodeC).join('')}</ul></li>`).join('')}</ul>
+  ${S.rooms.length?'':'<p class="hint" style="padding:8px">還沒有房間。</p>'}`;
+}
+function crumbHTML(){
+  let p=[];
+  if(nav.t!=='home')p=pathOf(nav.t,nav.id);
+  const loc=hiTarget?pathOf(hiTarget.t,hiTarget.id):null;
+  let h='';
+  if(loc&&loc.length)h+=`<nav class="crumb loc" aria-label="搜尋位置"><b style="margin-right:4px">找到：</b>${loc.map((x,i)=>`${i?'<i>›</i>':''}<button data-go="${x.t}:${x.id}">${esc(x.name)}</button>`).join('')}<button class="x" data-act="clear-hi">結束定位 ✕</button></nav>`;
+  if(p.length)h+=`<nav class="crumb" aria-label="目前位置"><button data-go="home:">全部</button>${p.map((x,i)=>`<i>›</i><button class="${i===p.length-1?'last':''}" data-go="${x.t}:${x.id}">${esc(x.name)}</button>`).join('')}</nav>`;
+  return h;
+}
+function renderMain(){
+  const m=$('#main');
+  if(nav.t==='room'&&!room(nav.id))nav={t:'home'};
+  if(nav.t==='container'&&!cont(nav.id))nav={t:'home'};
+  if(nav.t==='item'&&!(item(nav.id)&&cont(item(nav.id).containerId)))nav={t:'home'};
+  const demo=S.demo?`<div class="demo"><span>目前是示範資料，可以先點點看。</span><button class="btn sm" data-act="clear-demo">清空，開始建立我的資料</button></div>`:'';
+  let body='';
+  if(nav.t==='home')body=renderHome();
+  else if(nav.t==='room')body=renderRoom(room(nav.id));
+  else {const c=nav.t==='item'?cont(item(nav.id).containerId):cont(nav.id);body=renderCont(c)}
+  m.innerHTML=demo+crumbHTML()+body;
+  if(nav.t==='room')bindRoomStage(room(nav.id));
+  else if(nav.t!=='home')bindContStage(nav.t==='item'?cont(item(nav.id).containerId):cont(nav.id));
+}
+function renderHome(){
+  if(!S.rooms.length)return `<h1>先建立一個房間</h1><div class="empty"><p>房間可以放平面圖或四面牆的照片，再把櫃子、桌子放上去。</p><button class="btn tape" data-act="add-room">＋ 新增房間</button></div>`;
+  return `<h1>所有空間</h1><div class="cards">${S.rooms.map(r=>{const n=tops(r.id).reduce((a,c)=>a+countDeep(c.id),0);
+    return `<button class="card" data-go="room:${r.id}"><b>${esc(r.name)}</b><small>${tops(r.id).length} 個容器 · ${n} 件物品</small></button>`}).join('')}
+    <button class="card" data-act="add-room" style="place-content:center;color:var(--mute)"><b>＋ 新增房間</b></button></div>
+    <h2>怎麼用</h2><ol class="hint" style="font-size:15px;line-height:1.9;padding-left:20px">
+    <li>新增房間，上傳平面圖或牆面照片（沒有也可以用格線）。</li><li>在房間裡新增容器（櫃子、桌子），拍照並點圖放到位置上。</li>
+    <li>進入容器，按「畫子容器」在照片上框出抽屜、層板。</li><li>在任何容器新增物品；左側目錄可直接拖曳搬移。</li><li>上方搜尋物品，照著閃爍標記一層層找到它。</li></ol>`;
+}
+function stage(img,box,inner,cls){
+  const ar=img?(box.w*img.w)/(box.h*img.h):4/3;
+  const im=img?`<img src="${esc(srcOf(img))}" alt="" draggable="false" style="width:${100/box.w}%;height:${100/box.h}%;left:${-box.x/box.w*100}%;top:${-box.y/box.h*100}%">`:'';
+  return `<div class="stage ${cls}" id="stage" style="aspect-ratio:${ar};width:min(100%,calc(62vh * ${ar.toFixed(4)}))">${im}${inner}</div>`;
+}
+function renderRoom(r){
+  const tab=roomTab[r.id]||'plan';const v=(r.views||{})[tab];const img=v&&v.img;
+  const ts=tops(r.id);const here=ts.filter(c=>c.view===tab&&c.x!=null);
+  const mk=here.map(c=>`<button class="mk ${hi.has(c.id)?'hot':''}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.x*100}%;top:${c.y*100}%"><span>${esc(c.name)}</span></button>`).join('');
+  const hotTop=ts.find(c=>hi.has(c.id));
+  let hint='';
+  if(placing)hint=`<p class="hint go">點一下圖上的位置，放置「${esc(cont(placing)?.name)}」。 <button class="btn sm" data-act="cancel-place">取消</button></p>`;
+  else if(hotTop&&hotTop.x==null)hint=`<p class="hint go">「${esc(hotTop.name)}」還沒有放到圖上。直接 <button class="btn sm" data-go="container:${hotTop.id}">打開它</button></p>`;
+  else if(hotTop&&hotTop.view!==tab)hint=`<p class="hint go">「${esc(hotTop.name)}」在${vname(hotTop.view)}。<button class="btn sm" data-act="tab" data-id="${hotTop.view}">切換過去</button></p>`;
+  else if(hotTop)hint=`<p class="hint go">點閃爍的「${esc(hotTop.name)}」繼續往下找。</p>`;
+  else if(edit)hint=`<p class="hint">拖曳標記調整位置。完成後按「完成」。</p>`;
+  return `<h1>${esc(r.name)}</h1>
+  <div class="bar"><button class="btn tape" data-act="add-top">＋ 新增容器</button>
+  <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'調整位置'}</button>
+  <button class="btn" data-act="room-img">${img?'更換':'上傳'}${vname(tab)}圖片</button>
+  ${img?'<button class="btn" data-act="room-img-clear">改用格線</button>':''}
+  <button class="btn" data-act="rename-room">重新命名</button><button class="btn danger" data-act="del-room">刪除房間</button></div>
+  <div class="tabs" role="tablist">${VIEWS.map(([k,l])=>`<button role="tab" class="${k===tab?'on':''}" data-act="tab" data-id="${k}">${l}<small style="color:var(--mute)"> ${ts.filter(c=>c.view===k&&c.x!=null).length||''}</small></button>`).join('')}</div>
+  ${hint}
+  ${stage(img,{x:0,y:0,w:1,h:1},mk,(img?'':'blank')+(edit?' edit':'')+(placing?' placing':''))}
+  <h2>這個房間的容器</h2>
+  ${ts.length?`<ul class="list">${ts.map(c=>{const cv=cview(c);return `<li class="li ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}"><span class="th" style="${thumbStyle(cv.img,cv.box)}"></span><span class="t"><b>${esc(c.name)}</b><small>${c.x!=null?vname(c.view):'尚未放到圖上'} · ${countDeep(c.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${c.id}">打開</button><button class="btn sm" data-act="place" data-id="${c.id}">${c.x!=null?'重新放置':'放到圖上'}</button><button class="btn sm" data-act="move-cont" data-id="${c.id}">移動</button></span></li>`}).join('')}</ul>`
+  :'<div class="empty">還沒有容器。按「新增容器」加入櫃子或桌子。</div>'}`;
+}
+function renderCont(c){
+  const v=cview(c),ch=kids(c.id),its=itemsIn(c.id);
+  const rects=ch.filter(k=>k.rect).map(k=>`<div class="rc ${hi.has(k.id)?'hot':''}" data-rc="${k.id}" data-drop="container:${k.id}" style="left:${k.rect.x*100}%;top:${k.rect.y*100}%;width:${k.rect.w*100}%;height:${k.rect.h*100}%"><span>${esc(k.name)}</span>${edit?'<i data-h></i>':''}</div>`).join('');
+  const hotKid=ch.find(k=>hi.has(k.id));
+  let hint='';
+  if(edit)hint=`<p class="hint go">在照片上拖曳畫出框線，就會新增子容器（例如抽屜、層板）。拖曳現有框可移動，拖右下圓點可調整大小。</p>`;
+  else if(hotKid)hint=`<p class="hint go">點閃爍的框「${esc(hotKid.name)}」繼續往下找。</p>`;
+  else if(hiTarget&&hiTarget.t==='item'&&its.some(i=>i.id===hiTarget.id))hint=`<p class="hint go">就在這裡：「${esc(item(hiTarget.id).name)}」。</p>`;
+  const stg=v.img||c.parentId?stage(v.img,v.box,rects,(v.img?'':'blank')+(edit?' edit':''))
+    :`<div class="stage nophoto" id="stage" style="aspect-ratio:4/3;width:min(100%,calc(50vh * 1.333))"><div style="text-align:center"><p>還沒有照片</p><button class="btn tape" data-act="cont-img">拍照或選擇照片</button></div>${rects}</div>`;
+  return `<h1>${esc(c.name)}</h1>
+  <div class="bar"><button class="btn tape" data-act="add-item">＋ 新增物品</button>
+  <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'畫子容器'}</button>
+  <button class="btn" data-act="cont-img">${c.img?'更換照片':'拍照'}</button>
+  ${c.img&&c.parentId?'<button class="btn" data-act="cont-img-clear">改用上層照片</button>':''}
+  <button class="btn" data-act="rename-cont" data-id="${c.id}">重新命名</button>
+  <button class="btn" data-act="move-cont" data-id="${c.id}">移動</button>
+  <button class="btn danger" data-act="del-cont" data-id="${c.id}">刪除</button></div>
+  ${hint}${stg}
+  ${ch.length?`<h2>子容器</h2><ul class="list">${ch.map(k=>{const kv=cview(k);return `<li class="li ${hi.has(k.id)?'hot':''}" draggable="true" data-drag="container:${k.id}" data-drop="container:${k.id}"><span class="th" style="${thumbStyle(kv.img,kv.box)}"></span><span class="t"><b>${esc(k.name)}</b><small>${countDeep(k.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${k.id}">打開</button><button class="btn sm" data-act="move-cont" data-id="${k.id}">移動</button></span></li>`}).join('')}</ul>`:''}
+  <h2>物品 <small style="color:var(--mute);font-weight:400">${its.length}</small></h2>
+  ${its.length?`<ul class="list">${its.map(i=>`<li class="li ${hi.has(i.id)||(nav.t==='item'&&nav.id===i.id)?'hot':''}" draggable="true" data-drag="item:${i.id}" data-item="${i.id}"><span class="th" style="${srcOf(i.img)?`background-image:url('${esc(srcOf(i.img))}')`:''}"></span><span class="t"><b>${esc(i.name)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</span><span class="acts"><button class="btn sm" data-act="move-item" data-id="${i.id}">移動到…</button><button class="btn sm" data-act="edit-item" data-id="${i.id}">編輯</button><button class="btn sm danger" data-act="del-item" data-id="${i.id}">刪除</button></span></li>`).join('')}</ul>`
+  :'<div class="empty">這裡還沒有物品。</div>'}`;
+}
+
+/* ---------- stage interactions ---------- */
+const frac=(st,e)=>{const r=st.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]};
+function bindRoomStage(r){
+  const st=$('#stage');if(!st)return;const tab=roomTab[r.id]||'plan';
+  if(placing){st.onclick=e=>{const c=cont(placing);if(!c)return;const[x,y]=frac(st,e);Object.assign(c,{x,y,view:tab});placing=null;toast(`已放置「${c.name}」`);commit()};return}
+  if(!edit)return;
+  let op=null;
+  st.onpointerdown=e=>{const mk=e.target.closest('[data-mk]');if(!mk)return;op={c:cont(mk.dataset.mk),el:mk};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
+  st.onpointermove=e=>{if(!op)return;const[x,y]=frac(st,e);op.c.x=x;op.c.y=y;op.el.style.left=x*100+'%';op.el.style.top=y*100+'%'};
+  st.onpointerup=()=>{opActive=false;if(op){op=null;save();Sync.schedule()}if(pendingRender)render()};
+}
+function bindContStage(c){
+  const st=$('#stage');if(!st||!edit)return;
+  let op=null;
+  const put=(el,r)=>Object.assign(el.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});
+  st.onpointerdown=e=>{
+    if(e.target.closest('button'))return;
+    const[fx,fy]=frac(st,e);const rc=e.target.closest('[data-rc]');
+    if(rc){const k=cont(rc.dataset.rc);op={mode:e.target.matches('[data-h]')?'size':'move',k,el:rc,sx:fx,sy:fy,o:{...k.rect}}}
+    else{const el=document.createElement('div');el.className='rc draw';st.appendChild(el);op={mode:'new',el,sx:fx,sy:fy,rect:null}}
+    opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault();
+  };
+  st.onpointermove=e=>{
+    if(!op)return;const[fx,fy]=frac(st,e),o=op.o;
+    if(op.mode==='new'){op.rect={x:Math.min(op.sx,fx),y:Math.min(op.sy,fy),w:Math.abs(fx-op.sx),h:Math.abs(fy-op.sy)};put(op.el,op.rect)}
+    else if(op.mode==='move'){op.k.rect={...o,x:clamp(o.x+fx-op.sx,0,1-o.w),y:clamp(o.y+fy-op.sy,0,1-o.h)};put(op.el,op.k.rect)}
+    else{op.k.rect={...o,w:clamp(o.w+fx-op.sx,.03,1-o.x),h:clamp(o.h+fy-op.sy,.03,1-o.y)};put(op.el,op.k.rect)}
+  };
+  st.onpointerup=async()=>{
+    opActive=false;if(!op)return;const o=op;op=null;
+    if(o.mode!=='new'){save();Sync.schedule();if(pendingRender)render();return}
+    if(!o.rect||o.rect.w<.03||o.rect.h<.03){o.el.remove();return}
+    const v=await ask('新增子容器',[{k:'name',label:'名稱（例如：抽屜(左)、第二層）',req:1}],'新增');
+    if(!v){o.el.remove();return}
+    S.containers.push({id:uid(),name:v.name,parentId:c.id,rect:o.rect,img:null});commit();
+  };
+}
+
+/* ---------- moving ---------- */
+function canDrop(src,dst){
+  if(!src||!dst)return false;const[st,sid]=src.split(':'),[dt,did]=dst.split(':');
+  if(st==='item')return dt==='container'&&item(sid)?.containerId!==did;
+  if(dt==='room')return true;
+  return sid!==did&&!isAnc(sid,did)&&cont(sid)?.parentId!==did;
+}
+function doMove(src,dst){
+  if(!canDrop(src,dst))return;
+  const[st,sid]=src.split(':'),[dt,did]=dst.split(':');
+  if(st==='item'){item(sid).containerId=did;toast(`已移到 ${pathText('container',did)}`)}
+  else{const c=cont(sid);
+    if(dt==='room'){Object.assign(c,{parentId:null,roomId:did,x:null,y:null,view:'plan',rect:null});toast(`已移到「${room(did).name}」，記得放到圖上`)}
+    else{Object.assign(c,{parentId:did,roomId:null,x:null,y:null,rect:{x:.3,y:.3,w:.4,h:.4}});toast(`已移到 ${pathText('container',did)}，可再調整框線`)}}
+  commit();
+}
+async function movePicker(t,id){
+  if(t==='item'){
+    const it=item(id);
+    const v=await ask(`把「${it.name}」移到…`,[{k:'to',type:'select',label:'目的容器',options:containerOptions(),value:it.containerId}],'移動');
+    if(v&&v.to&&v.to!==it.containerId)doMove('item:'+id,'container:'+v.to);
+  }else{
+    const c=cont(id);
+    const opts=containerOptions(id).filter(([cid])=>!cid||!isAnc(id,cid)).map(([v,l])=>v?['container:'+v,l]:['',l]);
+    const ropts=S.rooms.map(r=>['room:'+r.id,`直接放在「${r.name}」`]);
+    const v=await ask(`把「${c.name}」移到…`,[{k:'to',type:'select',label:'目的地',options:[...ropts,...opts]}],'移動');
+    if(v&&v.to)doMove('container:'+id,v.to);
+  }
+}
+
+/* ---------- actions ---------- */
+async function act(a,id,el){
+  const curC=()=>nav.t==='item'?cont(item(nav.id).containerId):cont(nav.id);
+  switch(a){
+  case 'menu':document.body.classList.toggle('side-open');break;
+  case 'fold':closed.has(id)?closed.delete(id):closed.add(id);renderSide();break;
+  case 'tab':roomTab[nav.id]=id;render();break;
+  case 'edit':edit=!edit;placing=null;render();break;
+  case 'cancel-place':placing=null;render();break;
+  case 'clear-hi':hi=new Set();hiTarget=null;render();break;
+  case 'add-room':{const v=await ask('新增房間',[{k:'name',label:'房間名稱（例如：臥室、書房）',req:1}],'新增');
+    if(v){const r={id:uid(),name:v.name,views:{}};S.rooms.push(r);commit();go('room',r.id)}break}
+  case 'rename-room':{const r=room(nav.id);const v=await ask('重新命名',[{k:'name',label:'名稱',value:r.name,req:1}]);if(v){r.name=v.name;commit()}break}
+  case 'del-room':{const r=room(nav.id);const n=tops(r.id).reduce((a,c)=>a+countDeep(c.id),0);
+    if(await confirmBox(`刪除「${r.name}」？`,`會一併刪除 ${tops(r.id).length} 個容器、${n} 件物品，無法復原。`)){tops(r.id).forEach(c=>delCont(c.id));S.rooms=S.rooms.filter(x=>x!==r);nav={t:'home'};commit()}break}
+  case 'room-img':{const f=await pickPhoto();const img=await photo(f,2000);if(img){const r=room(nav.id);r.views=r.views||{};r.views[roomTab[r.id]||'plan']={img};commit()}break}
+  case 'room-img-clear':{const r=room(nav.id);delete r.views[roomTab[r.id]||'plan'];commit();break}
+  case 'add-top':{const r=room(nav.id);const v=await ask(`在「${r.name}」新增容器`,[{k:'name',label:'名稱（例如：書桌、衣櫃）',req:1},{k:'photo',type:'file',label:'照片（可之後再拍）'}],'新增');
+    if(v){const c={id:uid(),name:v.name,roomId:r.id,parentId:null,x:null,y:null,view:roomTab[r.id]||'plan',img:await photo(v.photo)};S.containers.push(c);placing=c.id;edit=false;commit();toast('點一下圖上的位置放置它')}break}
+  case 'place':{placing=id;edit=false;const c0=cont(id);if(c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
+  case 'cont-img':{const f=await pickPhoto();const img=await photo(f);if(img){curC().img=img;commit();if(kids(curC().id).length)toast('照片已更新；如果框線位置不對，按「畫子容器」調整')}break}
+  case 'cont-img-clear':curC().img=null;commit();break;
+  case 'rename-cont':{const c=cont(id);const v=await ask('重新命名',[{k:'name',label:'名稱',value:c.name,req:1}]);if(v){c.name=v.name;commit()}break}
+  case 'del-cont':{const c=cont(id);const n=countDeep(id);
+    if(await confirmBox(`刪除「${c.name}」？`,n?`裡面的子容器和 ${n} 件物品也會一起刪除，無法復原。`:'無法復原。')){const p=c.parentId;const rid=topOf(c).roomId;delCont(id);nav=p?{t:'container',id:p}:{t:'room',id:rid};commit()}break}
+  case 'move-cont':movePicker('container',id);break;
+  case 'add-item':{const c=curC();const v=await ask(`新增物品到「${c.name}」`,[{k:'name',label:'物品名稱',req:1},{k:'note',type:'textarea',label:'備註（選填）'},{k:'photo',type:'file',label:'照片（選填）'}],'新增');
+    if(v){S.items.push({id:uid(),name:v.name,note:v.note,containerId:c.id,img:await photo(v.photo,800)});commit()}break}
+  case 'edit-item':{const it=item(id);const v=await ask('編輯物品',[{k:'name',label:'物品名稱',value:it.name,req:1},{k:'note',type:'textarea',label:'備註',value:it.note},{k:'photo',type:'file',label:it.img?'更換照片（選填）':'照片（選填）'}],'儲存');
+    if(v){it.name=v.name;it.note=v.note;if(v.photo)it.img=await photo(v.photo,800);commit()}break}
+  case 'del-item':{const it=item(id);if(await confirmBox(`刪除「${it.name}」？`,'無法復原。')){S.items=S.items.filter(x=>x!==it);if(nav.t==='item'&&nav.id===id)nav={t:'container',id:it.containerId};commit()}break}
+  case 'move-item':movePicker('item',id);break;
+  case 'share':Sync.dialog();break;
+  case 'clear-demo':if(await confirmBox('清空示範資料？','所有示範的房間、容器與物品都會刪除。','清空')){S={v:1,rooms:[],containers:[],items:[]};nav={t:'home'};hi=new Set();hiTarget=null;commit()}break;
+  }
+}
+function delCont(id){kids(id).forEach(k=>delCont(k.id));S.items=S.items.filter(i=>i.containerId!==id);S.containers=S.containers.filter(c=>c.id!==id);if(placing===id)placing=null}
+
+/* ---------- share / backup ---------- */
+const today=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`};
+async function fileDlg(){
+  const n=S.items.length;
+  const v=await ask('備份檔案',[{type:'note',label:`把全部設定（房間、照片、容器框線、${n} 件物品）存成一個檔案，可以當備份，或在沒有同步時傳給別人匯入。`},
+    {k:'do',type:'select',label:'要做什麼',options:[['export','匯出 / 分享檔案'],['import-merge','匯入檔案（合併到現有資料）'],['import-replace','匯入檔案（取代全部資料）']]}],'繼續');
+  if(!v)return;
+  if(v.do==='export')return exportData();
+  if(v.do==='sync')return Sync.dialog();
+  const p=$('#imp');p.value='';p.onchange=()=>p.files[0]&&importData(p.files[0],v.do==='import-replace');p.click();
+}
+async function exportData(){
+  const {demo,...data}=S;
+  const blob=new Blob([JSON.stringify({app:'whereisit',...data})],{type:'application/json'});
+  const name=`where-is-it-${today()}.json`;
+  try{const file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'東西在哪 資料'});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast(`已下載 ${name}`);
+}
+const okSrc=v=>typeof v==='string'&&/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v);
+const okPath=v=>typeof v==='string'&&/^[0-9a-f-]{36}\/[A-Za-z0-9_.-]{1,80}$/.test(v);
+const okImg=i=>{if(!i||!(i.w>0&&i.h>0))return null;const o={w:+i.w,h:+i.h};if(okSrc(i.src))o.src=i.src;if(okPath(i.path))o.path=i.path;return o.src||o.path?o:null};
+const num=(v,a=0,b=1)=>v==null||isNaN(+v)?null:clamp(+v,a,b);
+function clean(d){
+  const str=v=>String(v??'').slice(0,200);
+  const rooms=(Array.isArray(d.rooms)?d.rooms:[]).filter(r=>r&&r.id).map(r=>{const views={};for(const[k]of VIEWS){const im=okImg(r.views?.[k]?.img);if(im)views[k]={img:im}}return{id:str(r.id),name:str(r.name)||'房間',views}});
+  const containers=(Array.isArray(d.containers)?d.containers:[]).filter(c=>c&&c.id).map(c=>({id:str(c.id),name:str(c.name)||'容器',parentId:c.parentId?str(c.parentId):null,roomId:c.roomId?str(c.roomId):null,
+    x:num(c.x),y:num(c.y),view:VIEWS.some(v=>v[0]===c.view)?c.view:'plan',img:okImg(c.img),
+    rect:c.rect?{x:num(c.rect.x),y:num(c.rect.y),w:num(c.rect.w,.01),h:num(c.rect.h,.01)}:null}));
+  const items=(Array.isArray(d.items)?d.items:[]).filter(i=>i&&i.id).map(i=>({id:str(i.id),name:str(i.name)||'物品',note:String(i.note??'').slice(0,2000),containerId:str(i.containerId),img:okImg(i.img)}));
+  return{rooms,containers,items};
+}
+async function importData(file,replace){
+  let d;try{d=clean(JSON.parse(await file.text()))}catch(e){return toast('檔案格式不正確')}
+  if(replace){if(!await confirmBox('取代全部資料？','目前的資料會被檔案內容取代。','取代'))return;S={v:1,...d}}
+  else{const merge=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return[...m.values()]};
+    if(S.demo)S={v:1,rooms:[],containers:[],items:[]};
+    S={v:1,rooms:merge(S.rooms,d.rooms),containers:merge(S.containers,d.containers),items:merge(S.items,d.items)}}
+  S.items=S.items.filter(i=>cont(i.containerId));
+  nav={t:'home'};hi=new Set();hiTarget=null;commit();toast(`已匯入 ${d.rooms.length} 個房間、${d.items.length} 件物品`);
+}
+
+/* ---------- realtime sync (Supabase) ---------- */
+const KIND={rooms:'room',containers:'container',items:'item'},ARR={room:'rooms',container:'containers',item:'items'};
+const ser=o=>JSON.stringify(o,(k,v)=>k==='img'&&v&&v.path?{path:v.path,w:v.w,h:v.h}:v);
+const pathsIn=js=>[...String(js).matchAll(/"path":"([^"]+)"/g)].map(m=>m[1]);
+const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},timer:null,pushing:false,again:false,ch:null,state:'off',
+  client:Math.random().toString(36).slice(2,12),
+  cfg(){try{const c=JSON.parse(localStorage.getItem('whereisit.cfg')||'null');if(c&&c.url)return c}catch(e){}return window.WHEREISIT_CONFIG&&window.WHEREISIT_CONFIG.url?window.WHEREISIT_CONFIG:null},
+  status(st,msg){this.state=st;const d=$('#dot'),l=$('#syncLb');if(d)d.className='dot '+({ok:'ok',busy:'busy',err:'err'}[st]||'');if(l)l.textContent=msg||'同步'},
+  persist(){DB.put({space:this.space,spaceName:this.spaceName,code:this.code,sent:this.sent},'sync')},
+  async init(){
+    const c=this.cfg();
+    if(!c||!window.supabase){this.status('off','同步');return}
+    try{
+      this.sb=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true}});
+      const{data}=await this.sb.auth.getSession();
+      if(!data.session){const{error}=await this.sb.auth.signInAnonymously();if(error)throw error}
+    }catch(e){this.status('err','未連線');toast('同步登入失敗：'+(e.message||e));return}
+    const st=await DB.get('sync');
+    if(st&&st.space){Object.assign(this,{space:st.space,spaceName:st.spaceName||'',code:st.code||'',sent:st.sent||{}})}
+    const join=new URLSearchParams(location.search).get('join');
+    if(join){history.replaceState(null,'',location.pathname+location.hash);
+      if(!this.space||await ask('加入共享空間？',[{type:'note',label:'你目前已在另一個共享空間。加入新的空間會切換過去（原空間的資料仍保留在雲端）。'}],'加入'))return this.join(join)}
+    if(this.space)this.start();else this.status('off','同步');
+  },
+  async start(){
+    this.on=true;this.status('busy','同步中');
+    try{await this.push(true);await this.pull();this.subscribe()}
+    catch(e){this.status('err','離線');console.warn(e)}
+  },
+  recs(){const m=new Map();for(const a in KIND)for(const o of S[a])m.set(o.id,[KIND[a],ser(o)]);return m},
+  schedule(ms=350){if(!this.on)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),ms)},
+  async push(throwErr){
+    if(!this.on)return;if(this.pushing){this.again=true;return}
+    this.pushing=true;
+    try{
+      const cur=this.recs(),up=[],gone=[],now=new Date().toISOString();
+      for(const[id,[kind,js]]of cur)if(this.sent[id]!==js)up.push({space_id:this.space,id,kind,data:JSON.parse(js),deleted:false,client:this.client,updated_at:now});
+      for(const id in this.sent)if(!cur.has(id))gone.push(id);
+      if(!up.length&&!gone.length){if(this.state!=='err')this.status('ok','已同步');return}
+      this.status('busy','同步中');
+      for(let i=0;i<up.length;i+=200){const{error}=await this.sb.from('nodes').upsert(up.slice(i,i+200));if(error)throw error}
+      for(let i=0;i<gone.length;i+=200){const{error}=await this.sb.from('nodes').update({deleted:true,client:this.client,updated_at:now}).eq('space_id',this.space).in('id',gone.slice(i,i+200));if(error)throw error}
+      const before=new Set(Object.values(this.sent).flatMap(pathsIn));
+      for(const r of up)this.sent[r.id]=cur.get(r.id)[1];
+      for(const id of gone)delete this.sent[id];
+      const after=new Set(Object.values(this.sent).flatMap(pathsIn));
+      const drop=[...before].filter(x=>!after.has(x));
+      if(drop.length)this.sb.storage.from('photos').remove(drop).catch(()=>{});
+      this.persist();this.status('ok','已同步');
+    }catch(e){console.warn(e);this.status('err','離線');clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),8000);if(throwErr)throw e}
+    finally{this.pushing=false;if(this.again){this.again=false;this.schedule(50)}}
+  },
+  async pull(){
+    const rows=[];
+    for(let from=0;;from+=1000){const{data,error}=await this.sb.from('nodes').select('id,kind,data,deleted').eq('space_id',this.space).range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+    const old=S;S={v:1,rooms:[],containers:[],items:[]};this.sent={};
+    const srcByPath={};for(const a in KIND)for(const o of old[a]||[])JSON.stringify(o,(k,v)=>{if(k==='img'&&v&&v.path&&v.src)srcByPath[v.path]=v.src;return v});
+    for(const r of rows)if(!r.deleted)this.apply(r,srcByPath);
+    save();this.persist();await this.resolveUrls();
+    if(nav.t!=='home'&&!(room(nav.id)||cont(nav.id)||item(nav.id)))nav={t:'home'};
+    if(nav.t==='home'&&S.rooms[0])nav={t:'room',id:S.rooms[0].id};
+    render();this.status('ok','已同步');
+  },
+  apply(r,srcByPath={}){
+    const a=ARR[r.kind];if(!a)return false;
+    const list=S[a],i=list.findIndex(x=>x.id===r.id);
+    if(r.deleted){if(i>=0)list.splice(i,1);delete this.sent[r.id];if(nav.id===r.id)nav={t:'home'};return true}
+    const d=clean({[a]:[{...r.data,id:r.id}]})[a][0];if(!d)return false;
+    const local={...srcByPath};
+    if(i>=0)JSON.stringify(list[i],(k,v)=>{if(k==='img'&&v&&v.path&&v.src)local[v.path]=v.src;return v});
+    JSON.stringify(d,(k,v)=>{if(k==='img'&&v&&v.path&&!v.src&&local[v.path])v.src=local[v.path];return v});
+    if(r.kind==='container'&&d.parentId){d.roomId=null}
+    if(i>=0){const o=list[i];for(const k in o)if(!(k in d))delete o[k];Object.assign(o,d)}else list.push(d);
+    this.sent[r.id]=ser(d);return true;
+  },
+  async resolveUrls(){
+    const need=new Set();
+    for(const a in KIND)JSON.stringify(S[a],(k,v)=>{if(k==='img'&&v&&v.path&&!v.src&&!this.urls[v.path])need.add(v.path);return v});
+    const ps=[...need];
+    for(let i=0;i<ps.length;i+=100){
+      const{data,error}=await this.sb.storage.from('photos').createSignedUrls(ps.slice(i,i+100),60*60*24*7);
+      if(error){console.warn(error);continue}
+      for(const x of data||[])if(x.signedUrl&&!x.error)this.urls[x.path]=x.signedUrl;
+    }
+  },
+  subscribe(){
+    if(this.ch)this.sb.removeChannel(this.ch);
+    let down=false;
+    this.ch=this.sb.channel('space-'+this.space)
+      .on('postgres_changes',{event:'*',schema:'public',table:'nodes',filter:'space_id=eq.'+this.space},async p=>{
+        const r=p.new;if(!r||!r.id||r.client===this.client)return;
+        if(this.apply(r)){save();this.persist();await this.resolveUrls();softRender();
+          if(!r.deleted&&r.kind==='item')toast(`「${r.data&&r.data.name||'物品'}」已由其他人更新`)}
+      })
+      .subscribe(st=>{
+        if(st==='SUBSCRIBED'){if(down){down=false;this.pull().catch(()=>{})}this.status('ok','已同步')}
+        else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){down=true;this.status('err','離線')}
+      });
+  },
+  async upload(img){
+    if(!this.on||!img||!img.src)throw new Error('off');
+    const blob=await (await fetch(img.src)).blob();
+    const path=`${this.space}/${uid()}${uid()}.jpg`;
+    const{error}=await this.sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    if(error)throw error;return path;
+  },
+  async uploadAll(){
+    const imgs=[];for(const a in KIND)JSON.stringify(S[a],(k,v)=>{if(k==='img'&&v&&v.src&&!v.path&&/^data:image\/jpeg/.test(v.src))imgs.push(v);return v});
+    let n=0;for(const im of imgs){try{im.path=await this.upload(im);n++;this.status('busy',`上傳照片 ${n}/${imgs.length}`)}catch(e){}}
+  },
+  async create(name,keep){
+    const{data,error}=await this.sb.rpc('create_space',{p_name:name});
+    if(error)return toast('建立失敗：'+error.message);
+    Object.assign(this,{space:data.id,spaceName:data.name,code:data.join_code,sent:{},on:true});
+    if(!keep||S.demo)S={v:1,rooms:[],containers:[],items:[]};delete S.demo;
+    await this.uploadAll();save();this.persist();await this.start();render();this.invite();
+  },
+  async join(code){
+    const{data,error}=await this.sb.rpc('join_space',{p_code:code});
+    if(error){this.status(this.space?this.state:'off');return toast('加入失敗：邀請碼不正確')}
+    if(this.ch){this.sb.removeChannel(this.ch);this.ch=null}
+    Object.assign(this,{space:data.id,spaceName:data.name,code:data.join_code,sent:{}});
+    S={v:1,rooms:[],containers:[],items:[]};hi=new Set();hiTarget=null;nav={t:'home'};
+    this.persist();await this.start();toast(`已加入「${data.name}」`);
+  },
+  leave(){
+    if(this.ch)this.sb.removeChannel(this.ch);
+    Object.assign(this,{ch:null,on:false,space:null,spaceName:'',code:'',sent:{}});
+    this.persist();this.status('off','同步');toast('已離開共享空間，資料保留在這台裝置');
+  },
+  link(){return `${location.origin}${location.pathname}?join=${this.code}`},
+  async invite(){
+    const m=$('#modal');
+    m.innerHTML=`<div class="dlg"><h3>邀請家人加入「${esc(this.spaceName)}」</h3><p>對方打開下面的連結就會自動加入；或在「同步」裡輸入邀請碼。</p>
+      <div class="code">${esc(this.code)}</div><input readonly value="${esc(this.link())}" style="font-size:14px">
+      <div class="row end wrap"><button class="btn" data-c="code">複製邀請碼</button><button class="btn" data-c="link">複製連結</button>${navigator.share?'<button class="btn" data-c="share">分享…</button>':''}<button class="btn pri" data-c="x">完成</button></div></div>`;
+    m.hidden=false;
+    m.onclick=async e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(e.target===m||c==='x'){m.hidden=true;m.innerHTML='';if(pendingRender)render();return}
+      try{if(c==='code'){await navigator.clipboard.writeText(this.code);toast('已複製邀請碼')}
+        if(c==='link'){await navigator.clipboard.writeText(this.link());toast('已複製連結')}
+        if(c==='share')await navigator.share({title:'東西在哪',text:`一起用「東西在哪」，邀請碼 ${this.code}`,url:this.link()})}catch(err){}};
+  },
+  async dialog(){
+    if(!this.cfg()||!window.supabase){
+      const v=await ask('設定即時同步',[{type:'note',label:'即時同步使用免費的 Supabase。照 README 建好專案後，把 Project URL 和 anon public key 貼在這裡（只需設定一次；也可以寫在 config.js 讓家人免設定）。'},
+        {k:'url',label:'Project URL',value:'https://xxxx.supabase.co'},{k:'key',label:'anon public key'},
+        {k:'do',type:'select',label:'或',options:[['save','儲存並啟用同步'],['file','改用檔案備份／匯入']]}],'確定');
+      if(!v)return;if(v.do==='file')return fileDlg();
+      if(!/^https:\/\/[^/]+$/.test(v.url.replace(/\/+$/,''))||v.url.includes('xxxx')||!v.key)return toast('請填入正確的 Project URL 和 anon key'),this.dialog();
+      if(!window.supabase)return toast('同步元件沒有載入，請確認 vendor/supabase.js 存在');
+      localStorage.setItem('whereisit.cfg',JSON.stringify({url:v.url.replace(/\/+$/,''),key:v.key}));
+      toast('已儲存，正在連線…');await this.init();return this.dialog();
+    }
+    if(!this.sb){await this.init();if(!this.sb)return}
+    if(!this.space){
+      const v=await ask('即時同步',[{type:'note',label:'建立一個共享空間，再邀請家人加入；之後任何人新增、搬移物品，其他人的畫面都會即時更新。'},
+        {k:'do',type:'select',label:'要做什麼',options:[['create','建立新的共享空間'],['join','用邀請碼加入'],['file','檔案備份／匯入'],['reset','更改 Supabase 設定']]},
+        {k:'name',label:'空間名稱（建立時用）',value:'我的家'},{k:'code',label:'邀請碼（加入時用）'},
+        {k:'keep',type:'select',label:'目前這台裝置上的資料',options:[['1','上傳到新空間'],['','不要，從空白開始']],value:S.demo?'':'1'}],'繼續');
+      if(!v)return;
+      if(v.do==='create')return this.create(v.name,!!v.keep);
+      if(v.do==='join'){if(!v.code)return toast('請輸入邀請碼');return this.join(v.code)}
+      if(v.do==='file')return fileDlg();
+      if(v.do==='reset'){localStorage.removeItem('whereisit.cfg');this.sb=null;return this.dialog()}
+      return;
+    }
+    const v=await ask(`共享空間「${this.spaceName}」`,[{type:'note',label:`狀態：${{ok:'已同步',busy:'同步中',err:'離線，恢復連線後會自動補上',off:'未連線'}[this.state]||this.state}`},
+      {k:'do',type:'select',label:'要做什麼',options:[['invite','邀請家人（顯示邀請碼）'],['pull','重新下載全部資料'],['file','檔案備份／匯入'],['leave','離開這個空間']]}],'繼續');
+    if(!v)return;
+    if(v.do==='invite')return this.invite();
+    if(v.do==='pull'){this.status('busy','同步中');return this.pull().catch(e=>{this.status('err','離線');toast('下載失敗')})}
+    if(v.do==='file')return fileDlg();
+    if(v.do==='leave'&&await confirmBox('離開共享空間？','這台裝置會保留目前的資料，但不再同步。之後可以用邀請碼重新加入。','離開'))this.leave();
+  }
+};
+addEventListener('online',()=>{if(Sync.on){Sync.push();Sync.pull().catch(()=>{});}});
+
+/* ---------- search ---------- */
+const qEl=$('#q'),resEl=$('#res');
+function runSearch(){
+  const q=qEl.value.trim().toLowerCase();
+  if(!q){resEl.hidden=true;return}
+  const hit=s=>String(s||'').toLowerCase().includes(q);
+  const its=S.items.filter(i=>hit(i.name)||hit(i.note)).slice(0,20);
+  const cs=S.containers.filter(c=>hit(c.name)).slice(0,8);
+  const row=(t,id,name)=>`<button data-loc="${t}:${id}"><b>${esc(name)}</b><small>${esc(pathText(t,id))}</small></button>`;
+  resEl.innerHTML=its.map(i=>row('item',i.id,i.name)).join('')+cs.map(c=>row('container',c.id,c.name)).join('')||`<div class="none">找不到「${esc(qEl.value.trim())}」</div>`;
+  resEl.hidden=false;
+}
+qEl.addEventListener('input',runSearch);
+qEl.addEventListener('focus',runSearch);
+qEl.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=resEl.querySelector('[data-loc]');b&&b.click()}if(e.key==='Escape'){resEl.hidden=true;qEl.blur()}});
+resEl.addEventListener('click',e=>{const b=e.target.closest('[data-loc]');if(!b)return;const[t,id]=b.dataset.loc.split(':');locate(t,id)});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.srch'))resEl.hidden=true});
+
+/* ---------- global events ---------- */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act],[data-go],[data-mk],[data-rc]');if(!a||a.closest('#res'))return;
+  if(a.dataset.act)return act(a.dataset.act,a.dataset.id,a);
+  if(a.dataset.go){const[t,id]=a.dataset.go.split(':');document.body.classList.remove('side-open');return go(t,id)}
+  if(a.dataset.mk&&!edit&&!placing)return go('container',a.dataset.mk);
+  if(a.dataset.rc&&!edit)return go('container',a.dataset.rc);
+});
+document.addEventListener('click',e=>{if(document.body.classList.contains('side-open')&&!e.target.closest('aside,.menu'))document.body.classList.remove('side-open')});
+document.addEventListener('dragstart',e=>{const d=e.target.closest?.('[data-drag]');if(!d)return;dragging=d.dataset.drag;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move';d.classList.add('dragging')});
+document.addEventListener('dragend',e=>{dragging=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
+document.addEventListener('dragover',e=>{const t=e.target.closest?.('[data-drop]');document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));if(t&&canDrop(dragging,t.dataset.drop)){e.preventDefault();e.dataTransfer.dropEffect='move';t.classList.add('over')}});
+document.addEventListener('drop',e=>{const t=e.target.closest?.('[data-drop]');if(!t||!dragging)return;e.preventDefault();const s=dragging;dragging=null;doMove(s,t.dataset.drop)});
+
+/* ---------- demo data ---------- */
+function svgImg(svg,w,h){return{src:'data:image/svg+xml;base64,'+btoa(svg),w,h}}
+function demoData(){
+  const wood='#a8744e',dark='#6e4429';
+  const drawer=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${wood}" stroke="${dark}" stroke-width="4"/><rect x="${x+w/2-30}" y="${y+h/2-6}" width="60" height="12" rx="6" fill="#d9c7a8"/>`;
+  const desk=svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#e9e4da"/><rect y="490" width="800" height="110" fill="#d4cab8"/><rect x="40" y="70" width="190" height="110" fill="#c9d6dc" stroke="#7b8a91" stroke-width="4"/><rect x="560" y="95" width="60" height="45" fill="#8aa"/><rect x="60" y="150" width="680" height="34" rx="5" fill="${dark}"/><rect x="80" y="184" width="280" height="290" fill="${wood}" stroke="${dark}" stroke-width="4"/>${drawer(90,192,260,126)}${drawer(90,330,260,126)}${drawer(380,192,330,60)}<rect x="690" y="184" width="26" height="300" fill="${dark}"/><rect x="80" y="474" width="280" height="12" fill="${dark}"/></svg>`,800,600);
+  const ward=svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect width="600" height="800" fill="#e9e4da"/><rect x="60" y="40" width="480" height="720" rx="6" fill="${wood}" stroke="${dark}" stroke-width="6"/>${[60,240,420,600].map((y,i)=>`<rect x="80" y="${y}" width="440" height="${i===3?140:170}" fill="#3d2a1e"/>`).join('')}<rect x="110" y="120" width="120" height="110" fill="#5c7c8a"/><rect x="250" y="150" width="150" height="80" fill="#c9a66b"/><path d="M130 250v120M180 250v130M230 250v110" stroke="#9fb4bf" stroke-width="30"/><rect x="120" y="500" width="160" height="80" fill="#8f6f9e"/><rect x="320" y="520" width="140" height="60" fill="#d9c7a8"/><rect x="140" y="650" width="100" height="80" fill="#b5654a"/></svg>`,600,800);
+  const R1='r-bed',R2='r-liv';
+  S={v:1,demo:true,
+    rooms:[{id:R1,name:'臥室',views:{}},{id:R2,name:'客廳',views:{}}],
+    containers:[
+      {id:'c-desk',name:'書桌',roomId:R1,parentId:null,x:.24,y:.3,view:'plan',img:desk},
+      {id:'c-dl1',name:'抽屜(左上)',parentId:'c-desk',rect:{x:.1125,y:.32,w:.325,h:.21}},
+      {id:'c-dl2',name:'抽屜(左下)',parentId:'c-desk',rect:{x:.1125,y:.55,w:.325,h:.21}},
+      {id:'c-dm',name:'中間抽屜',parentId:'c-desk',rect:{x:.475,y:.32,w:.4125,h:.1}},
+      {id:'c-ward',name:'衣櫃',roomId:R1,parentId:null,x:.82,y:.22,view:'plan',img:ward},
+      {id:'c-w1',name:'第一層',parentId:'c-ward',rect:{x:.1333,y:.075,w:.7333,h:.2125}},
+      {id:'c-w2',name:'第二層',parentId:'c-ward',rect:{x:.1333,y:.3,w:.7333,h:.2125}},
+      {id:'c-w3',name:'第三層',parentId:'c-ward',rect:{x:.1333,y:.525,w:.7333,h:.2125}},
+      {id:'c-w4',name:'第四層',parentId:'c-ward',rect:{x:.1333,y:.75,w:.7333,h:.175}},
+      {id:'c-tv',name:'電視櫃',roomId:R2,parentId:null,x:.5,y:.85,view:'plan',img:null}
+    ],
+    items:[
+      {id:'i1',name:'剪刀',note:'紅色握把',containerId:'c-dl1'},{id:'i2',name:'透明膠帶',note:'',containerId:'c-dl1'},
+      {id:'i3',name:'備用鑰匙',note:'大門＋信箱',containerId:'c-dl2'},{id:'i4',name:'護照',note:'在藍色資料夾裡',containerId:'c-dm'},
+      {id:'i5',name:'冬季外套',note:'',containerId:'c-w2'},{id:'i6',name:'延長線',note:'6 孔',containerId:'c-w4'},
+      {id:'i7',name:'行李箱束帶',note:'',containerId:'c-w1'},{id:'i8',name:'3 號電池',note:'',containerId:'c-tv'},{id:'i9',name:'遙控器',note:'冷氣',containerId:'c-tv'}
+    ]};
+  S.containers.forEach(c=>{c.img=c.img||null;if(c.parentId){c.roomId=null;c.x=null;c.y=null}});
+  S.items.forEach(i=>i.img=null);
+}
+
+/* ---------- start ---------- */
+(async()=>{
+  await DB.open();
+  const saved=await DB.get();
+  if(saved&&Array.isArray(saved.rooms))S=saved;else demoData();
+  try{navigator.storage?.persist?.()}catch(e){}
+  const first=S.rooms[0];nav=first?{t:'room',id:first.id}:{t:'home'};
+  render();
+  Sync.init();
+  if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
