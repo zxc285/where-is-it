@@ -249,7 +249,7 @@ function thumbStyle(img,box){
 
 /* ---------- ui helpers ---------- */
 let toastT;
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 function ask(title,fields,ok='確定',danger=false){
   return new Promise(res=>{
     const m=$('#modal');
@@ -586,7 +586,25 @@ async function importData(file,replace){
 const KIND={rooms:'room',containers:'container',items:'item'},ARR={room:'rooms',container:'containers',item:'items'};
 const ser=o=>JSON.stringify(o,(k,v)=>k==='img'&&v&&v.path?{path:v.path,w:v.w,h:v.h}:v);
 const pathsIn=js=>[...String(js).matchAll(/"path":"([^"]+)"/g)].map(m=>m[1]);
-const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},timer:null,pushing:false,again:false,ch:null,state:'off',
+function explainSyncError(err){
+  const e=err||{},msg=String(e.message||(typeof err==='string'?err:'')||''),low=msg.toLowerCase();
+  const code=String(e.code||''),status=Number(e.status||e.statusCode||0),name=String(e.name||'');
+  const raw=[name,code,status||'',msg].filter(Boolean).join(' | ')||String(err);
+  const has=(...a)=>a.some(x=>low.includes(x));
+  const r=(title,fix)=>({title,fix,raw});
+  if(has('anonymous sign-ins are disabled','anonymous sign','not signed in')||code==='anonymous_provider_disabled')
+    return r('Supabase 沒有開啟匿名登入','到 Supabase 後台：Authentication → Sign In / Providers → 開啟「Allow anonymous sign-ins」→ Save，然後按「重試」。');
+  if(code==='PGRST202'||code==='42883'||has('could not find the function')||code==='42P01'||(has('relation')&&has('does not exist'))||has('schema cache'))
+    return r('資料庫還沒建立','到 Supabase 後台的 SQL Editor，貼上並執行 supabase/schema.sql 的全部內容（可重複執行）。剛執行完請等 10 秒再試。');
+  if(code==='42501'||has('permission denied','row-level security','row level security'))
+    return r('權限規則有誤','請重新執行 supabase/schema.sql 的全部內容（可重複執行），再按「重試」。');
+  if(status===401||has('invalid api key','jwt','apikey','invalid token'))
+    return r('API key 不正確','到 Supabase：Project Settings → API，複製 anon public（或 Publishable）key，按「更改設定」重新貼上。');
+  if(name==='TypeError'||has('failed to fetch','network','enotfound','load failed','fetch failed','timeout'))
+    return r('連不到 Supabase','請檢查 Project URL（格式 https://xxxx.supabase.co）和網路；免費專案閒置太久會被暫停，到 Supabase 後台按「Restore」。');
+  return r('未知錯誤','請把下方的技術訊息記下來，確認 Supabase 設定和 schema.sql 後再重試。');
+}
+const Sync={sb:null,authErr:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},timer:null,pushing:false,again:false,ch:null,state:'off',
   client:Math.random().toString(36).slice(2,12),
   cfg(){try{const c=JSON.parse(localStorage.getItem('whereisit.cfg')||'null');if(c&&c.url)return c}catch(e){}return window.WHEREISIT_CONFIG&&window.WHEREISIT_CONFIG.url?window.WHEREISIT_CONFIG:null},
   status(st,msg){this.state=st;const d=$('#dot'),l=$('#syncLb');if(d)d.className='dot '+({ok:'ok',busy:'busy',err:'err'}[st]||'');if(l)l.textContent=msg||'同步'},
@@ -594,17 +612,40 @@ const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},tim
   async init(){
     const c=this.cfg();
     if(!c||!window.supabase){this.status('off','同步');return}
+    this.authErr=null;
     try{
       this.sb=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true}});
-      const{data}=await this.sb.auth.getSession();
-      if(!data.session){const{error}=await this.sb.auth.signInAnonymously();if(error)throw error}
-    }catch(e){this.status('err','未連線');toast('同步登入失敗：'+(e.message||e));return}
+      await this.ensureSession();
+    }catch(e){this.authErr=e;this.sb=null;this.status('err','未連線');console.warn(e);toast('同步登入失敗，點「同步」查看原因',6000);return}
     const st=await DB.get('sync');
     if(st&&st.space){Object.assign(this,{space:st.space,spaceName:st.spaceName||'',code:st.code||'',sent:st.sent||{}})}
     const join=new URLSearchParams(location.search).get('join');
     if(join){history.replaceState(null,'',location.pathname+location.hash);
       if(!this.space||await ask('加入共享空間？',[{type:'note',label:'你目前已在另一個共享空間。加入新的空間會切換過去（原空間的資料仍保留在雲端）。'}],'加入'))return this.join(join)}
     if(this.space)this.start();else this.status('off','同步');
+  },
+  async ensureSession(){
+    const{data,error:ge}=await this.sb.auth.getSession();
+    if(!ge&&data&&data.session)return;
+    const{error}=await this.sb.auth.signInAnonymously();
+    if(error)throw error;
+  },
+  fail(title,err,retry,canReset=true){
+    const x=explainSyncError(err);console.warn(err);this.status(this.on?this.state:'err',this.on?this.state:'未連線');
+    return new Promise(res=>{
+      const m=$('#modal');
+      m.innerHTML=`<div class="dlg"><h3>${esc(title)}：${esc(x.title)}</h3><p>${esc(x.fix)}</p>
+        <details class="hint"><summary>技術訊息</summary><code style="word-break:break-all;font-size:12px">${esc(x.raw)}</code></details>
+        <div class="row end wrap"><button class="btn" data-c="x">關閉</button>${canReset?'<button class="btn" data-c="cfg">更改設定</button>':''}<button class="btn pri" data-c="retry">重試</button></div></div>`;
+      m.hidden=false;
+      const close=v=>{m.hidden=true;m.innerHTML='';m.onclick=null;document.removeEventListener('keydown',kd);res(v)};
+      const kd=e=>{if(e.key==='Escape')close('x')};document.addEventListener('keydown',kd);
+      m.onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(e.target===m)return close('x');if(c)close(c)};
+      m.querySelector('[data-c=retry]').focus();
+    }).then(c=>{
+      if(c==='retry')return retry();
+      if(c==='cfg'){localStorage.removeItem('whereisit.cfg');this.sb=null;this.authErr=null;return this.dialog()}
+    });
   },
   async start(){
     this.on=true;this.status('busy','同步中');
@@ -693,15 +734,20 @@ const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},tim
     let n=0;for(const im of imgs){try{im.path=await this.upload(im);n++;this.status('busy',`上傳照片 ${n}/${imgs.length}`)}catch(e){}}
   },
   async create(name,keep){
-    const{data,error}=await this.sb.rpc('create_space',{p_name:name});
-    if(error)return toast('建立失敗：'+error.message);
+    let data;
+    try{await this.ensureSession();const r=await this.sb.rpc('create_space',{p_name:name});if(r.error)throw r.error;data=r.data}
+    catch(e){return this.fail('建立失敗',e,()=>this.create(name,keep))}
     Object.assign(this,{space:data.id,spaceName:data.name,code:data.join_code,sent:{},on:true});
     if(!keep||S.demo)S={v:1,rooms:[],containers:[],items:[]};delete S.demo;
     await this.uploadAll();save();this.persist();await this.start();render();this.invite();
   },
   async join(code){
-    const{data,error}=await this.sb.rpc('join_space',{p_code:code});
-    if(error){this.status(this.space?this.state:'off');return toast('加入失敗：邀請碼不正確')}
+    let data;
+    try{await this.ensureSession();const r=await this.sb.rpc('join_space',{p_code:code});if(r.error)throw r.error;data=r.data}
+    catch(e){
+      this.status(this.space?this.state:'off');
+      if(/invalid code/i.test(String(e&&e.message||'')))return toast('加入失敗：邀請碼不正確',6000);
+      return this.fail('加入失敗',e,()=>this.join(code))}
     if(this.ch){this.sb.removeChannel(this.ch);this.ch=null}
     Object.assign(this,{space:data.id,spaceName:data.name,code:data.join_code,sent:{}});
     S={v:1,rooms:[],containers:[],items:[]};hi=new Set();hiTarget=null;nav={t:'home'};
@@ -730,12 +776,14 @@ const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},tim
         {k:'url',label:'Project URL',value:'https://xxxx.supabase.co'},{k:'key',label:'anon public key'},
         {k:'do',type:'select',label:'或',options:[['save','儲存並啟用同步'],['file','改用檔案備份／匯入']]}],'確定');
       if(!v)return;if(v.do==='file')return fileDlg();
-      if(!/^https:\/\/[^/]+$/.test(v.url.replace(/\/+$/,''))||v.url.includes('xxxx')||!v.key)return toast('請填入正確的 Project URL 和 anon key'),this.dialog();
-      if(!window.supabase)return toast('同步元件沒有載入，請確認 vendor/supabase.js 存在');
+      if(!/^https:\/\/[^/]+$/.test(v.url.replace(/\/+$/,''))||v.url.includes('xxxx')||!v.key)return toast('請填入正確的 Project URL 和 anon key',6000),this.dialog();
+      if(!window.supabase)return toast('同步元件沒有載入，請確認 vendor/supabase.js 存在',6000);
       localStorage.setItem('whereisit.cfg',JSON.stringify({url:v.url.replace(/\/+$/,''),key:v.key}));
       toast('已儲存，正在連線…');await this.init();return this.dialog();
     }
-    if(!this.sb){await this.init();if(!this.sb)return}
+    if(!this.sb&&!this.authErr)await this.init();
+    if(this.authErr)return this.fail('同步登入失敗',this.authErr,async()=>{this.authErr=null;this.sb=null;await this.init();return this.dialog()});
+    if(!this.sb)return;
     if(!this.space){
       const v=await ask('即時同步',[{type:'note',label:'建立一個共享空間，再邀請家人加入；之後任何人新增、搬移物品，其他人的畫面都會即時更新。'},
         {k:'do',type:'select',label:'要做什麼',options:[['create','建立新的共享空間'],['join','用邀請碼加入'],['file','檔案備份／匯入'],['reset','更改 Supabase 設定']]},
@@ -743,7 +791,7 @@ const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},tim
         {k:'keep',type:'select',label:'目前這台裝置上的資料',options:[['1','上傳到新空間'],['','不要，從空白開始']],value:S.demo?'':'1'}],'繼續');
       if(!v)return;
       if(v.do==='create')return this.create(v.name,!!v.keep);
-      if(v.do==='join'){if(!v.code)return toast('請輸入邀請碼');return this.join(v.code)}
+      if(v.do==='join'){if(!v.code)return toast('請輸入邀請碼',4000);return this.join(v.code)}
       if(v.do==='file')return fileDlg();
       if(v.do==='reset'){localStorage.removeItem('whereisit.cfg');this.sb=null;return this.dialog()}
       return;
@@ -752,7 +800,7 @@ const Sync={sb:null,on:false,space:null,spaceName:'',code:'',sent:{},urls:{},tim
       {k:'do',type:'select',label:'要做什麼',options:[['invite','邀請家人（顯示邀請碼）'],['pull','重新下載全部資料'],['file','檔案備份／匯入'],['leave','離開這個空間']]}],'繼續');
     if(!v)return;
     if(v.do==='invite')return this.invite();
-    if(v.do==='pull'){this.status('busy','同步中');return this.pull().catch(e=>{this.status('err','離線');toast('下載失敗')})}
+    if(v.do==='pull'){this.status('busy','同步中');return this.pull().catch(e=>{this.status('err','離線');toast('下載失敗',6000)})}
     if(v.do==='file')return fileDlg();
     if(v.do==='leave'&&await confirmBox('離開共享空間？','這台裝置會保留目前的資料，但不再同步。之後可以用邀請碼重新加入。','離開'))this.leave();
   }
