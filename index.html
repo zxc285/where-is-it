@@ -119,6 +119,9 @@ h2{font-size:18px;margin:26px 0 10px}
 .rc.hot span{background:var(--hot);color:#fff}
 .rc.over{background:color-mix(in srgb,var(--tape) 40%,transparent)}
 .rc.draw{border-style:dashed;pointer-events:none}
+.rc.area span{max-width:none}
+.rc.area{background:color-mix(in srgb,var(--tape) 16%,transparent)}
+.stage.placing .rc.area{pointer-events:none}
 .stage.edit .rc{cursor:move}
 .rc i{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;background:#fff;border:3px solid var(--tape-ink);border-radius:50%;cursor:nwse-resize}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--hot) 70%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
@@ -200,7 +203,7 @@ const VIEWS=[['plan','平面圖'],['N','北面牆'],['E','東面牆'],['S','南�
 const vname=k=>(VIEWS.find(v=>v[0]===k)||[,''])[1];
 
 let S={v:1,rooms:[],containers:[],items:[]};
-let nav={t:'home',id:null},hi=new Set(),hiTarget=null,edit=false,placing=null,dragging=null;
+let nav={t:'home',id:null},hi=new Set(),hiTarget=null,edit=false,placing=null,drawOnly=false,dragging=null;
 const roomTab={},closed=new Set();
 
 /* ---------- storage (IndexedDB, falls back to memory) ---------- */
@@ -365,14 +368,14 @@ function stage(img,box,inner,cls){
 function renderRoom(r){
   const tab=roomTab[r.id]||'plan';const v=(r.views||{})[tab];const img=v&&v.img;
   const ts=tops(r.id);const here=ts.filter(c=>c.view===tab&&c.x!=null);
-  const mk=here.map(c=>`<button class="mk ${hi.has(c.id)?'hot':''}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.x*100}%;top:${c.y*100}%"><span>${esc(c.name)}</span></button>`).join('');
+  const mk=here.map(c=>c.area?`<div class="rc area ${hi.has(c.id)?'hot':''}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.area.x*100}%;top:${c.area.y*100}%;width:${c.area.w*100}%;height:${c.area.h*100}%"><span>${esc(c.name)}</span>${edit?'<i data-h></i>':''}</div>`:`<button class="mk ${hi.has(c.id)?'hot':''}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.x*100}%;top:${c.y*100}%"><span>${esc(c.name)}</span></button>`).join('');
   const hotTop=ts.find(c=>hi.has(c.id));
   let hint='';
-  if(placing)hint=`<p class="hint go">點一下圖上的位置，放置「${esc(cont(placing)?.name)}」。 <button class="btn sm" data-act="cancel-place">取消</button></p>`;
+  if(placing)hint=`<p class="hint go">${drawOnly?`在圖上拖曳畫出「${esc(cont(placing)?.name)}」的範圍。`:`點一下圖上的位置放置「${esc(cont(placing)?.name)}」，或拖曳畫出範圍。`} <button class="btn sm" data-act="cancel-place">取消</button></p>`;
   else if(hotTop&&hotTop.x==null)hint=`<p class="hint go">「${esc(hotTop.name)}」還沒有放到圖上。直接 <button class="btn sm" data-go="container:${hotTop.id}">打開它</button></p>`;
   else if(hotTop&&hotTop.view!==tab)hint=`<p class="hint go">「${esc(hotTop.name)}」在${vname(hotTop.view)}。<button class="btn sm" data-act="tab" data-id="${hotTop.view}">切換過去</button></p>`;
   else if(hotTop)hint=`<p class="hint go">點閃爍的「${esc(hotTop.name)}」繼續往下找。</p>`;
-  else if(edit)hint=`<p class="hint">拖曳標記調整位置。完成後按「完成」。</p>`;
+  else if(edit)hint=`<p class="hint">拖曳標記或範圍框調整位置，拖右下圓點調整框大小。完成後按「完成」。</p>`;
   return `<h1>${esc(r.name)}</h1>
   <div class="bar"><button class="btn tape" data-act="add-top">＋ 新增容器</button>
   <button class="btn ${edit?'on':''}" data-act="edit">${edit?'完成':'調整位置'}</button>
@@ -383,7 +386,7 @@ function renderRoom(r){
   ${hint}
   ${stage(img,{x:0,y:0,w:1,h:1},mk,(img?'':'blank')+(edit?' edit':'')+(placing?' placing':''))}
   <h2>這個房間的容器</h2>
-  ${ts.length?`<ul class="list">${ts.map(c=>{const cv=cview(c);return `<li class="li ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}"><span class="th" style="${thumbStyle(cv.img,cv.box)}"></span><span class="t"><b>${esc(c.name)}</b><small>${c.x!=null?vname(c.view):'尚未放到圖上'} · ${countDeep(c.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${c.id}">打開</button><button class="btn sm" data-act="place" data-id="${c.id}">${c.x!=null?'重新放置':'放到圖上'}</button><button class="btn sm" data-act="move-cont" data-id="${c.id}">移動</button></span></li>`}).join('')}</ul>`
+  ${ts.length?`<ul class="list">${ts.map(c=>{const cv=cview(c);return `<li class="li ${hi.has(c.id)?'hot':''}" draggable="true" data-drag="container:${c.id}" data-drop="container:${c.id}"><span class="th" style="${thumbStyle(cv.img,cv.box)}"></span><span class="t"><b>${esc(c.name)}</b><small>${c.x!=null?vname(c.view):'尚未放到圖上'} · ${countDeep(c.id)} 件物品</small></span><span class="acts"><button class="btn sm" data-go="container:${c.id}">打開</button><button class="btn sm" data-act="place" data-id="${c.id}">${c.x!=null?'重新放置':'放到圖上'}</button><button class="btn sm" data-act="draw-area" data-id="${c.id}">${c.area?'重畫範圍':'畫範圍'}</button>${c.area?`<button class="btn sm" data-act="area-off" data-id="${c.id}">改成標記點</button>`:''}<button class="btn sm" data-act="move-cont" data-id="${c.id}">移動</button></span></li>`}).join('')}</ul>`
   :'<div class="empty">還沒有容器。按「新增容器」加入櫃子或桌子。</div>'}`;
 }
 function renderCont(c){
@@ -415,12 +418,28 @@ function renderCont(c){
 const frac=(st,e)=>{const r=st.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]};
 function bindRoomStage(r){
   const st=$('#stage');if(!st)return;const tab=roomTab[r.id]||'plan';
-  if(placing){st.onclick=e=>{const c=cont(placing);if(!c)return;const[x,y]=frac(st,e);Object.assign(c,{x,y,view:tab});placing=null;toast(`已放置「${c.name}」`);commit()};return}
-  if(!edit)return;
+  const put=(el,a)=>Object.assign(el.style,{left:a.x*100+'%',top:a.y*100+'%',width:a.w*100+'%',height:a.h*100+'%'});
+  const ctr=(c)=>{c.x=c.area.x+c.area.w/2;c.y=c.area.y+c.area.h/2};
   let op=null;
-  st.onpointerdown=e=>{const mk=e.target.closest('[data-mk]');if(!mk)return;op={c:cont(mk.dataset.mk),el:mk};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
-  st.onpointermove=e=>{if(!op)return;const[x,y]=frac(st,e);op.c.x=x;op.c.y=y;op.el.style.left=x*100+'%';op.el.style.top=y*100+'%'};
-  st.onpointerup=()=>{opActive=false;if(op){op=null;save();Sync.schedule()}if(pendingRender)render()};
+  const fin=()=>{opActive=false;if(pendingRender)render()};
+  if(placing){
+    st.onpointerdown=e=>{if(!cont(placing))return;const[fx,fy]=frac(st,e);const el=document.createElement('div');el.className='rc draw';st.appendChild(el);op={el,sx:fx,sy:fy,a:null};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
+    st.onpointermove=e=>{if(!op)return;const[fx,fy]=frac(st,e);op.a={x:Math.min(op.sx,fx),y:Math.min(op.sy,fy),w:Math.abs(fx-op.sx),h:Math.abs(fy-op.sy)};if(op.a.w>.03||op.a.h>.03)put(op.el,op.a);else op.el.style.width=op.el.style.height='0'};
+    st.onpointercancel=()=>{if(op)op.el.remove();op=null;fin()};
+    st.onpointerup=e=>{if(!op)return;const o=op;op=null;o.el.remove();const c=cont(placing);if(!c)return fin();
+      const[fx,fy]=frac(st,e);const a={x:Math.min(o.sx,fx),y:Math.min(o.sy,fy),w:Math.abs(fx-o.sx),h:Math.abs(fy-o.sy)};
+      if(a.w>.03&&a.h>.03){c.area={x:a.x,y:a.y,w:a.w,h:a.h};ctr(c);c.view=tab;placing=null;drawOnly=false;opActive=false;toast(`已畫出「${c.name}」的範圍`);commit()}
+      else if(drawOnly){toast('請拖曳畫出一個矩形範圍');fin()}
+      else{Object.assign(c,{x:fx,y:fy,view:tab,area:null});placing=null;opActive=false;toast(`已放置「${c.name}」`);commit()}};
+    return}
+  if(!edit)return;
+  st.onpointerdown=e=>{const mk=e.target.closest('[data-mk]');if(!mk)return;const c=cont(mk.dataset.mk);const[fx,fy]=frac(st,e);
+    op={c,el:mk,mode:c.area?(e.target.matches('[data-h]')?'size':'move'):'pt',sx:fx,sy:fy,o:c.area?{...c.area}:null};opActive=true;st.setPointerCapture(e.pointerId);e.preventDefault()};
+  st.onpointermove=e=>{if(!op)return;const[fx,fy]=frac(st,e),c=op.c,o=op.o;
+    if(op.mode==='pt'){c.x=fx;c.y=fy;op.el.style.left=fx*100+'%';op.el.style.top=fy*100+'%';return}
+    c.area=op.mode==='move'?{...o,x:clamp(o.x+fx-op.sx,0,1-o.w),y:clamp(o.y+fy-op.sy,0,1-o.h)}:{...o,w:clamp(o.w+fx-op.sx,.03,1-o.x),h:clamp(o.h+fy-op.sy,.03,1-o.y)};
+    ctr(c);put(op.el,c.area)};
+  st.onpointerup=st.onpointercancel=()=>{opActive=false;if(op){op=null;save();Sync.schedule()}if(pendingRender)render()};
 }
 function bindContStage(c){
   const st=$('#stage');if(!st||!edit)return;
@@ -461,8 +480,8 @@ function doMove(src,dst){
   const[st,sid]=src.split(':'),[dt,did]=dst.split(':');
   if(st==='item'){item(sid).containerId=did;toast(`已移到 ${pathText('container',did)}`)}
   else{const c=cont(sid);
-    if(dt==='room'){Object.assign(c,{parentId:null,roomId:did,x:null,y:null,view:'plan',rect:null});toast(`已移到「${room(did).name}」，記得放到圖上`)}
-    else{Object.assign(c,{parentId:did,roomId:null,x:null,y:null,rect:{x:.3,y:.3,w:.4,h:.4}});toast(`已移到 ${pathText('container',did)}，可再調整框線`)}}
+    if(dt==='room'){Object.assign(c,{parentId:null,roomId:did,x:null,y:null,view:'plan',rect:null,area:null});toast(`已移到「${room(did).name}」，記得放到圖上`)}
+    else{Object.assign(c,{parentId:did,roomId:null,x:null,y:null,area:null,rect:{x:.3,y:.3,w:.4,h:.4}});toast(`已移到 ${pathText('container',did)}，可再調整框線`)}}
   commit();
 }
 async function movePicker(t,id){
@@ -486,8 +505,10 @@ async function act(a,id,el){
   case 'menu':document.body.classList.toggle('side-open');break;
   case 'fold':closed.has(id)?closed.delete(id):closed.add(id);renderSide();break;
   case 'tab':roomTab[nav.id]=id;render();break;
-  case 'edit':edit=!edit;placing=null;render();break;
-  case 'cancel-place':placing=null;render();break;
+  case 'edit':edit=!edit;placing=null;drawOnly=false;render();break;
+  case 'cancel-place':placing=null;drawOnly=false;render();break;
+  case 'draw-area':{placing=id;drawOnly=true;edit=false;const c0=cont(id);if(c0.x!=null&&c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
+  case 'area-off':{const c=cont(id);c.area=null;commit();toast(`「${c.name}」已改成標記點`);break}
   case 'clear-hi':hi=new Set();hiTarget=null;render();break;
   case 'add-room':{const v=await ask('新增房間',[{k:'name',label:'房間名稱（例如：臥室、書房）',req:1}],'新增');
     if(v){const r={id:uid(),name:v.name,views:{}};S.rooms.push(r);commit();go('room',r.id)}break}
@@ -497,8 +518,8 @@ async function act(a,id,el){
   case 'room-img':{const f=await pickPhoto();const img=await photo(f,2000);if(img){const r=room(nav.id);r.views=r.views||{};r.views[roomTab[r.id]||'plan']={img};commit()}break}
   case 'room-img-clear':{const r=room(nav.id);delete r.views[roomTab[r.id]||'plan'];commit();break}
   case 'add-top':{const r=room(nav.id);const v=await ask(`在「${r.name}」新增容器`,[{k:'name',label:'名稱（例如：書桌、衣櫃）',req:1},{k:'photo',type:'file',label:'照片（可之後再拍）'}],'新增');
-    if(v){const c={id:uid(),name:v.name,roomId:r.id,parentId:null,x:null,y:null,view:roomTab[r.id]||'plan',img:await photo(v.photo)};S.containers.push(c);placing=c.id;edit=false;commit();toast('點一下圖上的位置放置它')}break}
-  case 'place':{placing=id;edit=false;const c0=cont(id);if(c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
+    if(v){const c={id:uid(),name:v.name,roomId:r.id,parentId:null,x:null,y:null,view:roomTab[r.id]||'plan',img:await photo(v.photo)};S.containers.push(c);placing=c.id;drawOnly=false;edit=false;commit();toast('點一下圖上放置，或拖曳畫出範圍')}break}
+  case 'place':{placing=id;drawOnly=false;edit=false;const c0=cont(id);if(c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
   case 'cont-img':{const f=await pickPhoto();const img=await photo(f);if(img){curC().img=img;commit();if(kids(curC().id).length)toast('照片已更新；如果框線位置不對，按「畫子容器」調整')}break}
   case 'cont-img-clear':curC().img=null;commit();break;
   case 'rename-cont':{const c=cont(id);const v=await ask('重新命名',[{k:'name',label:'名稱',value:c.name,req:1}]);if(v){c.name=v.name;commit()}break}
@@ -546,7 +567,8 @@ function clean(d){
   const rooms=(Array.isArray(d.rooms)?d.rooms:[]).filter(r=>r&&r.id).map(r=>{const views={};for(const[k]of VIEWS){const im=okImg(r.views?.[k]?.img);if(im)views[k]={img:im}}return{id:str(r.id),name:str(r.name)||'房間',views}});
   const containers=(Array.isArray(d.containers)?d.containers:[]).filter(c=>c&&c.id).map(c=>({id:str(c.id),name:str(c.name)||'容器',parentId:c.parentId?str(c.parentId):null,roomId:c.roomId?str(c.roomId):null,
     x:num(c.x),y:num(c.y),view:VIEWS.some(v=>v[0]===c.view)?c.view:'plan',img:okImg(c.img),
-    rect:c.rect?{x:num(c.rect.x),y:num(c.rect.y),w:num(c.rect.w,.01),h:num(c.rect.h,.01)}:null}));
+    rect:c.rect?{x:num(c.rect.x),y:num(c.rect.y),w:num(c.rect.w,.01),h:num(c.rect.h,.01)}:null,
+    area:c.area&&[c.area.x,c.area.y,c.area.w,c.area.h].every(v=>v!=null&&!isNaN(+v))?{x:num(c.area.x),y:num(c.area.y),w:num(c.area.w,.01),h:num(c.area.h,.01)}:null}));
   const items=(Array.isArray(d.items)?d.items:[]).filter(i=>i&&i.id).map(i=>({id:str(i.id),name:str(i.name)||'物品',note:String(i.note??'').slice(0,2000),containerId:str(i.containerId),img:okImg(i.img)}));
   return{rooms,containers,items};
 }
@@ -780,11 +802,11 @@ function demoData(){
   S={v:1,demo:true,
     rooms:[{id:R1,name:'臥室',views:{}},{id:R2,name:'客廳',views:{}}],
     containers:[
-      {id:'c-desk',name:'書桌',roomId:R1,parentId:null,x:.24,y:.3,view:'plan',img:desk},
+      {id:'c-desk',name:'書桌',roomId:R1,parentId:null,x:.25,y:.29,area:{x:.12,y:.22,w:.26,h:.14},view:'plan',img:desk},
       {id:'c-dl1',name:'抽屜(左上)',parentId:'c-desk',rect:{x:.1125,y:.32,w:.325,h:.21}},
       {id:'c-dl2',name:'抽屜(左下)',parentId:'c-desk',rect:{x:.1125,y:.55,w:.325,h:.21}},
       {id:'c-dm',name:'中間抽屜',parentId:'c-desk',rect:{x:.475,y:.32,w:.4125,h:.1}},
-      {id:'c-ward',name:'衣櫃',roomId:R1,parentId:null,x:.82,y:.22,view:'plan',img:ward},
+      {id:'c-ward',name:'衣櫃',roomId:R1,parentId:null,x:.87,y:.5,area:{x:.8,y:.2,w:.14,h:.6},view:'plan',img:ward},
       {id:'c-w1',name:'第一層',parentId:'c-ward',rect:{x:.1333,y:.075,w:.7333,h:.2125}},
       {id:'c-w2',name:'第二層',parentId:'c-ward',rect:{x:.1333,y:.3,w:.7333,h:.2125}},
       {id:'c-w3',name:'第三層',parentId:'c-ward',rect:{x:.1333,y:.525,w:.7333,h:.2125}},
