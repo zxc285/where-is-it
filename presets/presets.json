@@ -12,19 +12,11 @@
    ],
    "params": [
     {
-     "k": "ped",
-     "label": "左側抽屜數",
-     "min": 0,
+     "k": "top",
+     "label": "上方抽屜數",
+     "min": 1,
      "max": 4,
      "def": 2
-    },
-    {
-     "k": "mid",
-     "label": "中間抽屜",
-     "min": 0,
-     "max": 1,
-     "def": 1,
-     "bool": true
     }
    ]
   },
