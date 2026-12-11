@@ -1,23 +1,300 @@
 {
-  "note": "預設容器清單。front = 正面圖（進入容器時當作照片、可在上面畫子容器）；top = 俯視圖（擺在平面圖上）。role 是建議角色，使用者放置時仍可自選父/子容器。",
-  "ext": "png",
-  "presets": [
-    { "id": "desk",        "name": "書桌",     "tag": "書桌",   "role": "parent", "views": ["front", "top"], "aspect": [176, 129] },
-    { "id": "wardrobe",    "name": "衣櫃",     "tag": "衣櫃",   "role": "parent", "views": ["front", "top"], "aspect": [167, 177] },
-    { "id": "dresser",     "name": "斗櫃",     "tag": "櫃子",   "role": "parent", "views": ["front", "top"], "aspect": [139, 158] },
-    { "id": "bookshelf",   "name": "書櫃",     "tag": "書櫃",   "role": "parent", "views": ["front", "top"], "aspect": [129, 177] },
-    { "id": "shoe-cabinet","name": "鞋櫃",     "tag": "櫃子",   "role": "parent", "views": ["front", "top"], "aspect": [172, 142] },
-    { "id": "tv-stand",    "name": "電視櫃",   "tag": "櫃子",   "role": "parent", "views": ["front", "top"], "aspect": [184, 103] },
-    { "id": "nightstand",  "name": "床頭櫃",   "tag": "櫃子",   "role": "parent", "views": ["front", "top"], "aspect": [112, 158] },
-    { "id": "kitchen-cabinet","name": "廚櫃",  "tag": "櫃子",   "role": "parent", "views": ["front", "top"], "aspect": [152, 164] },
-    { "id": "rack",        "name": "置物架",   "tag": "置物架", "role": "parent", "views": ["front", "top"], "aspect": [146, 168] },
-    { "id": "drawer",      "name": "抽屜",     "tag": "抽屜",   "role": "child",  "views": ["front"], "aspect": [159, 110] },
-    { "id": "shelf",       "name": "層板",     "tag": "層板",   "role": "child",  "views": ["front"], "aspect": [155, 137] },
-    { "id": "storage-box", "name": "收納箱",   "tag": "收納箱", "role": "child",  "views": ["front"], "aspect": [152, 130] },
-    { "id": "basket",      "name": "收納籃",   "tag": "收納箱", "role": "child",  "views": ["front"], "aspect": [166, 129] },
-    { "id": "file-box",    "name": "文件盒",   "tag": "收納箱", "role": "child",  "views": ["front"], "aspect": [133, 157] },
-    { "id": "small-box",   "name": "小盒子",   "tag": "收納箱", "role": "child",  "views": ["front"], "aspect": [135, 127] },
-    { "id": "hanging-rod", "name": "吊掛區",   "tag": "吊掛區", "role": "child",  "views": ["front"], "aspect": [172, 94] },
-    { "id": "door-bin",    "name": "門片置物格","tag": "層板",  "role": "child",  "views": ["front"], "aspect": [173, 96] }
-  ]
+ "note": "預設容器清單。圖案由程式依參數即時繪製（SVG），params 是可調整的結構參數（層數、欄數…），每一格的大小固定，所以整體寬高會自動跟著變。role 是建議角色，使用者放置時仍可自選父/子容器。",
+ "presets": [
+  {
+   "id": "desk",
+   "name": "書桌",
+   "tag": "書桌",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "ped",
+     "label": "左側抽屜數",
+     "min": 0,
+     "max": 4,
+     "def": 2
+    },
+    {
+     "k": "mid",
+     "label": "中間抽屜",
+     "min": 0,
+     "max": 1,
+     "def": 1,
+     "bool": true
+    }
+   ]
+  },
+  {
+   "id": "wardrobe",
+   "name": "衣櫃",
+   "tag": "衣櫃",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "cols",
+     "label": "欄數",
+     "min": 1,
+     "max": 4,
+     "def": 2
+    },
+    {
+     "k": "shelves",
+     "label": "層板數",
+     "min": 0,
+     "max": 6,
+     "def": 4
+    }
+   ]
+  },
+  {
+   "id": "dresser",
+   "name": "斗櫃",
+   "tag": "櫃子",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "rows",
+     "label": "抽屜層數",
+     "min": 1,
+     "max": 8,
+     "def": 4
+    },
+    {
+     "k": "cols",
+     "label": "欄數",
+     "min": 1,
+     "max": 3,
+     "def": 1
+    }
+   ]
+  },
+  {
+   "id": "bookshelf",
+   "name": "書櫃",
+   "tag": "書櫃",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "rows",
+     "label": "層數",
+     "min": 1,
+     "max": 8,
+     "def": 4
+    },
+    {
+     "k": "cols",
+     "label": "欄數",
+     "min": 1,
+     "max": 4,
+     "def": 1
+    }
+   ]
+  },
+  {
+   "id": "shoe-cabinet",
+   "name": "鞋櫃",
+   "tag": "櫃子",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "rows",
+     "label": "層數",
+     "min": 1,
+     "max": 6,
+     "def": 3
+    }
+   ]
+  },
+  {
+   "id": "tv-stand",
+   "name": "電視櫃",
+   "tag": "櫃子",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "cols",
+     "label": "格數",
+     "min": 1,
+     "max": 5,
+     "def": 3
+    }
+   ]
+  },
+  {
+   "id": "nightstand",
+   "name": "床頭櫃",
+   "tag": "櫃子",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "rows",
+     "label": "抽屜數",
+     "min": 1,
+     "max": 3,
+     "def": 1
+    },
+    {
+     "k": "door",
+     "label": "下層加門",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "bool": true
+    }
+   ]
+  },
+  {
+   "id": "kitchen-cabinet",
+   "name": "廚櫃",
+   "tag": "櫃子",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "cols",
+     "label": "門片欄數",
+     "min": 1,
+     "max": 4,
+     "def": 2
+    }
+   ]
+  },
+  {
+   "id": "rack",
+   "name": "置物架",
+   "tag": "置物架",
+   "role": "parent",
+   "views": [
+    "front",
+    "top"
+   ],
+   "params": [
+    {
+     "k": "rows",
+     "label": "層數",
+     "min": 1,
+     "max": 8,
+     "def": 4
+    },
+    {
+     "k": "cols",
+     "label": "欄數",
+     "min": 1,
+     "max": 4,
+     "def": 1
+    }
+   ]
+  },
+  {
+   "id": "drawer",
+   "name": "抽屜",
+   "tag": "抽屜",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "shelf",
+   "name": "層板",
+   "tag": "層板",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "storage-box",
+   "name": "收納箱",
+   "tag": "收納箱",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "basket",
+   "name": "收納籃",
+   "tag": "收納箱",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "file-box",
+   "name": "文件盒",
+   "tag": "收納箱",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "small-box",
+   "name": "小盒子",
+   "tag": "收納箱",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "hanging-rod",
+   "name": "吊掛區",
+   "tag": "吊掛區",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  },
+  {
+   "id": "door-bin",
+   "name": "門片置物格",
+   "tag": "層板",
+   "role": "child",
+   "views": [
+    "front"
+   ],
+   "params": []
+  }
+ ]
 }

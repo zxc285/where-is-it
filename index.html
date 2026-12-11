@@ -203,6 +203,11 @@ h2{font-size:18px;margin:26px 0 10px}
 .pcard.on{border-color:var(--tape);box-shadow:0 0 0 3px var(--tape)}
 body.pal-open main{padding-right:calc(320px + 18px)}
 .rolebox{display:grid;gap:12px}
+.pv{display:grid;justify-items:center;gap:4px;background:var(--soft);border-radius:10px;padding:8px;border:1px solid var(--line)}
+.pv img{max-width:100%;max-height:170px;min-height:60px}
+.pv small{color:var(--mute)}
+.dlg label.chk{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.dlg input[type=checkbox]{min-height:0!important;width:22px;height:22px;padding:0!important}
 #toast button{margin-left:10px;border:0;border-radius:14px;background:var(--tape);color:var(--tape-ink);padding:2px 12px;font-weight:700}
 @media(max-width:820px){
   #pal{top:auto;left:0;right:0;width:auto;height:46dvh;border-radius:16px 16px 0 0;border-left:0}
@@ -261,26 +266,141 @@ let snapOn=(()=>{try{return localStorage.getItem('whereisit.snap')!=='0'}catch(e
 
 /* ---------- presets (預設容器) ---------- */
 const TAGS=['書桌','櫃子','衣櫃','書櫃','抽屜','層板','收納箱','置物架','吊掛區','其他'];
-// 內建備份清單（fetch 失敗時使用，例如 file://）：[id,名稱,標籤,角色(p/c),視角(F/T),寬比,高比]
-const PRESET_FALLBACK=[["desk","書桌","書桌","p","ft",176,129],["wardrobe","衣櫃","衣櫃","p","ft",167,177],["dresser","斗櫃","櫃子","p","ft",139,158],["bookshelf","書櫃","書櫃","p","ft",129,177],["shoe-cabinet","鞋櫃","櫃子","p","ft",172,142],["tv-stand","電視櫃","櫃子","p","ft",184,103],["nightstand","床頭櫃","櫃子","p","ft",112,158],["kitchen-cabinet","廚櫃","櫃子","p","ft",152,164],["rack","置物架","置物架","p","ft",146,168],["drawer","抽屜","抽屜","c","f",159,110],["shelf","層板","層板","c","f",155,137],["storage-box","收納箱","收納箱","c","f",152,130],["basket","收納籃","收納箱","c","f",166,129],["file-box","文件盒","收納箱","c","f",133,157],["small-box","小盒子","收納箱","c","f",135,127],["hanging-rod","吊掛區","吊掛區","c","f",172,94],["door-bin","門片置物格","層板","c","f",173,96]];
-let PRESETS=[],PRE={},PEXT='png';
-function setPresets(list,ext){PEXT=/^[a-z0-9]{2,5}$/.test(ext||'')?ext:'png';PRESETS=list;PRE={};list.forEach(p=>PRE[p.id]=p)}
-function fallbackPresets(){setPresets(PRESET_FALLBACK.map(([id,name,tag,r,v,a,b])=>({id,name,tag,role:r==='p'?'parent':'child',views:[...v].map(x=>x==='F'?'front':'top'),aspect:[a,b]})),'png')}
+// 內建備份清單（fetch 失敗時使用，例如 file://）：[id,名稱,標籤,角色(p/c),視角(F/T),[[參數,說明,最小,最大,預設,是否開關]]]
+const PRESET_FALLBACK=[["desk","書桌","書桌","p","ft",[["ped","左側抽屜數",0,4,2],["mid","中間抽屜",0,1,1,1]]],["wardrobe","衣櫃","衣櫃","p","ft",[["cols","欄數",1,4,2],["shelves","層板數",0,6,4]]],["dresser","斗櫃","櫃子","p","ft",[["rows","抽屜層數",1,8,4],["cols","欄數",1,3,1]]],["bookshelf","書櫃","書櫃","p","ft",[["rows","層數",1,8,4],["cols","欄數",1,4,1]]],["shoe-cabinet","鞋櫃","櫃子","p","ft",[["rows","層數",1,6,3]]],["tv-stand","電視櫃","櫃子","p","ft",[["cols","格數",1,5,3]]],["nightstand","床頭櫃","櫃子","p","ft",[["rows","抽屜數",1,3,1],["door","下層加門",0,1,0,1]]],["kitchen-cabinet","廚櫃","櫃子","p","ft",[["cols","門片欄數",1,4,2]]],["rack","置物架","置物架","p","ft",[["rows","層數",1,8,4],["cols","欄數",1,4,1]]],["drawer","抽屜","抽屜","c","f",[]],["shelf","層板","層板","c","f",[]],["storage-box","收納箱","收納箱","c","f",[]],["basket","收納籃","收納箱","c","f",[]],["file-box","文件盒","收納箱","c","f",[]],["small-box","小盒子","收納箱","c","f",[]],["hanging-rod","吊掛區","吊掛區","c","f",[]],["door-bin","門片置物格","層板","c","f",[]]];
+let PRESETS=[],PRE={};
+function setPresets(list){PRESETS=list;PRE={};list.forEach(p=>PRE[p.id]=p)}
+const mkParams=a=>(Array.isArray(a)?a:[]).filter(q=>q&&/^[a-z]{1,12}$/.test(q.k)&&+q.max>=+q.min).slice(0,6).map(q=>({k:q.k,label:String(q.label||q.k),min:+q.min,max:+q.max,def:clamp(+q.def,+q.min,+q.max),...(q.bool?{bool:true}:{})}));
+function fallbackPresets(){setPresets(PRESET_FALLBACK.map(([id,name,tag,r,v,ps])=>({id,name,tag,role:r==='p'?'parent':'child',views:[...v].map(x=>x==='F'?'front':'top'),params:mkParams(ps.map(([k,label,min,max,def,bool])=>({k,label,min,max,def,bool})))})))}
 async function loadPresets(){
   try{
     const r=await fetch('presets/presets.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
     const j=await r.json();
-    const list=(j.presets||[]).filter(p=>p&&/^[\w-]+$/.test(p.id)&&Array.isArray(p.aspect)&&p.aspect[0]>0&&p.aspect[1]>0&&Array.isArray(p.views)).map(p=>({id:p.id,name:String(p.name||p.id),tag:String(p.tag||''),role:p.role==='parent'?'parent':'child',views:p.views.filter(v=>v==='front'||v==='top'),aspect:[+p.aspect[0],+p.aspect[1]]}));
+    const list=(j.presets||[]).filter(p=>p&&/^[\w-]+$/.test(p.id)&&Array.isArray(p.views)&&PSVG.has(p.id)).map(p=>({id:p.id,name:String(p.name||p.id),tag:String(p.tag||''),role:p.role==='parent'?'parent':'child',views:p.views.filter(v=>v==='front'||v==='top'),params:mkParams(p.params)}));
     if(!list.length)throw new Error('empty');
-    setPresets(list,j.ext);
+    setPresets(list);
   }catch(e){fallbackPresets()}
 }
-const presetUrl=(id,view)=>`presets/${view}/${id}.${PEXT}`;
-function presetImg(id,view='front'){
-  const p=PRE[id];if(!p||!p.views.includes(view))return null;
-  const[a,b]=p.aspect,k=1024/Math.max(a,b);
-  return{src:presetUrl(id,view),w:Math.round(a*k),h:Math.round(b*k),pre:true};
+/* 程序化繪製的預設圖案：每一格大小固定，整體尺寸由參數算出 */
+const PSVG=(()=>{
+const C={f1:'#e6c9a0',f2:'#d4ad7c',ed:'#b8895a',ln:'#7a5535',pn:'#f4efe6',pn2:'#e9dcc4',in:'#ecdfc6',sl:'#8fa5b8',sl2:'#a9bccb',kr:'#d9b98a',kr2:'#c9a572',ye:'#f2c75c',ye2:'#e0aa3a',mt:'#9aa8b4'};
+const f=n=>Math.round(n*10)/10;
+const R=(x,y,w,h,fill,o={})=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${o.r??5}" fill="${fill}" stroke="${o.s||C.ln}" stroke-width="${o.sw??3}" stroke-linejoin="round"/>`;
+const P=(x,y,w,h,fill=C.f1,o={})=>{
+  let s=R(x,y,w,h,fill,o);const hb=Math.min(9,h*.2);
+  if(w>12&&h>10){s+=`<rect x="${f(x+3)}" y="${f(y+3)}" width="${f(w-6)}" height="${f(hb)}" rx="2" fill="#fff" opacity=".4"/><rect x="${f(x+3)}" y="${f(y+h-3-hb)}" width="${f(w-6)}" height="${f(hb)}" rx="2" fill="${C.ln}" opacity=".12"/>`}
+  if(!o.ng&&w>60&&h>30){const n=Math.min(3,Math.floor(h/36));for(let i=1;i<=n;i++){const yy=y+h*i/(n+1);s+=`<path d="M${f(x+12)} ${f(yy)}q${f(w*.2)} -3 ${f(w*.35)} 0t${f(w*.35)} 0" fill="none" stroke="${C.ed}" stroke-width="1.6" opacity=".45"/>`}}
+  return s};
+const knob=(cx,cy,r=8)=>`<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="#c9a06a" stroke="${C.ln}" stroke-width="2.5"/><circle cx="${f(cx-r*.3)}" cy="${f(cy-r*.3)}" r="${f(r*.33)}" fill="#fff" opacity=".65"/>`;
+const foot=(x,y,w,h)=>`<path d="M${f(x)} ${f(y)}h${f(w)}l-5 ${f(h)}h${f(-(w-10))}z" fill="${C.ed}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/>`;
+const rnd=s=>()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};
+const COL=['#6d8fa8','#c46d5a','#7da07a','#d9a441','#9a7bb0','#e3d6bc','#4f6f86','#b8574a'];
+const front=(x,y,w,h,cols,hs={})=>P(x,y,w,h,C.f1)+R(x+9,y+9,w-18,h-18,'none',{s:C.ed,sw:2,r:3})+(cols===1&&w>420?knob(x+w*.3,y+h/2)+knob(x+w*.7,y+h/2):knob(x+w/2,y+h/2));
+const books=(x,y,w,h,seed)=>{const r=rnd(seed*7919+13);let s='',cx=x+8;const lim=x+w*(.5+r()*.4);while(cx<lim-14){const bw=16+r()*16,bh=h*(.5+r()*.38);const c=COL[Math.floor(r()*COL.length)];s+=`<rect x="${f(cx)}" y="${f(y+h-bh)}" width="${f(bw)}" height="${f(bh)}" rx="2" fill="${c}" stroke="${C.ln}" stroke-width="2"/><rect x="${f(cx+3)}" y="${f(y+h-bh+8)}" width="${f(bw-6)}" height="3" fill="#fff" opacity=".5"/>`;cx+=bw+1.5}return s};
+const fold=(x,y,w,seed)=>{const r=rnd(seed*31+5);let s='';for(let i=0;i<3;i++){const c=['#9db7c9','#d8a9a0','#b7cfa8','#e3d6bc'][Math.floor(r()*4)];s+=`<rect x="${f(x)}" y="${f(y-(i+1)*17)}" width="${f(w)}" height="17" rx="4" fill="${c}" stroke="${C.ln}" stroke-width="2"/>`}return s};
+const cell=(x,y,w,h,kind,name,tag)=>({x,y,w,h,kind,name,tag});
+const rng=(n,a,b,d)=>{n=Math.round(+n);return isNaN(n)?d:Math.max(a,Math.min(b,n))};
+const F={};
+F.dresser=o=>{const r=o.rows,c=o.cols,cw=[560,300,205][c-1],gap=10,side=22,rowH=124,rg=10,pad=20,ov=10;
+  const inner=c*cw+(c-1)*gap,bodyW=inner+2*side,W=bodyW+2*ov,topH=32,bodyH=2*pad+r*rowH+(r-1)*rg,baseH=16,feetH=34,H=topH+bodyH+baseH+feetH;
+  const cells=[];let s=P(ov,topH-2,bodyW,bodyH+2,C.f2)+P(ov-4,topH+bodyH,bodyW+8,baseH,C.f2)+foot(ov+14,topH+bodyH+baseH,30,feetH)+foot(ov+bodyW-44,topH+bodyH+baseH,30,feetH);
+  let n=0;for(let j=0;j<r;j++)for(let i=0;i<c;i++){const x=ov+side+i*(cw+gap),y=topH+pad+j*(rowH+rg);s+=front(x,y,cw,rowH,c);cells.push(cell(x,y,cw,rowH,'drawer',`抽屜 ${++n}`,'抽屜'))}
+  s+=P(0,0,W,topH,C.f1,{r:8,ng:1});return{W,H,cells,svg:s}};
+F.wardrobe=o=>{const n=o.cols,sh=o.shelves,secW=250,fr=22,cor=30,base=44,unit=108,bd=12;
+  const mixH=240+sh*(bd+unit);const shelfH=(sh+1)*unit+sh*bd;const inner=Math.max(540,n===1?mixH:shelfH);
+  const W=n*secW+(n+1)*fr,H=cor+inner+base,y0=cor;let s='',cells=[];
+  const secs=[];for(let i=0;i<n;i++){const x=fr+i*(secW+fr);s+=R(x,y0,secW,inner,C.in,{r:0,sw:2,s:C.ed})+`<rect x="${x}" y="${y0}" width="${secW}" height="22" fill="${C.ln}" opacity=".12"/>`;secs.push(x)}
+  const nm=(i,t)=>n>1?`第 ${i+1} 欄 ${t}`:t;
+  const hang=(x,y,h,i)=>{let g=`<path d="M${x+8} ${y+26}H${x+secW-8}" stroke="${C.ln}" stroke-width="6" stroke-linecap="round"/>`;const r=rnd(i*17+3);for(let k=0;k<5;k++){const hx=x+30+k*((secW-60)/4),gh=h*.5+r()*h*.18,col=COL[Math.floor(r()*COL.length)];g+=`<path d="M${f(hx)} ${y+26}v10m0 0l-18 14h36z" fill="none" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/><path d="M${f(hx-20)} ${y+50}h40l8 ${f(gh)}h-56z" fill="${col}" stroke="${C.ln}" stroke-width="2.5" stroke-linejoin="round"/>`}return g};
+  const shelfSec=(x,i,cnt,cellH,ci)=>{for(let k=0;k<cnt;k++){const y=y0+k*(cellH+bd);cells.push(cell(x,y,secW,cellH,'shelf',nm(i,`第 ${k+1} 層`),'層板'));if(k%2===0&&cellH>70)s+=fold(x+14,y+cellH,60,i*9+k);if(k<cnt-1)s+=P(x,y+cellH,secW,bd,C.f1,{r:2,ng:1})}};
+  secs.forEach((x,i)=>{
+    if(n>=2){if(i===0){s+=hang(x,y0,inner,i);cells.push(cell(x,y0,secW,inner,'hang',nm(i,'吊掛區'),'吊掛區'))}else shelfSec(x,i,sh+1,(inner-sh*bd)/(sh+1))}
+    else{const hh=inner-sh*(bd+unit);s+=hang(x,y0,hh,i);cells.push(cell(x,y0,secW,hh,'hang','吊掛區','吊掛區'));for(let k=0;k<sh;k++){const y=y0+hh+k*(bd+unit);s+=P(x,y,secW,bd,C.f1,{r:2,ng:1});cells.push(cell(x,y+bd,secW,unit,'shelf',`第 ${k+1} 層`,'層板'));if(k%2===0)s+=fold(x+14,y+bd+unit,60,k)}}
+  });
+  for(let k=0;k<=n;k++)s+=P(k*(secW+fr),y0,fr,inner,C.f2,{r:3,ng:1});
+  s+=P(-4,0,W+8,cor,C.f1,{r:6,ng:1})+P(0,y0+inner,W,base-14,C.f2,{r:4})+foot(10,H-14,34,14)+foot(W-44,H-14,34,14);
+  return{W,H,cells,svg:s}};
+F.bookshelf=o=>{const r=o.rows,c=o.cols,cw=300,rh=170,bd=18,fr=20,pl=14,W=c*cw+(c+1)*fr,H=fr+r*rh+(r-1)*bd+fr+pl;let s='',cells=[],n=0;
+  s+=R(0,0,W,H-pl,C.in,{r:4});
+  for(let j=0;j<r;j++)for(let i=0;i<c;i++){const x=fr+i*(cw+fr),y=fr+j*(rh+bd);s+=`<rect x="${x}" y="${y}" width="${cw}" height="${rh}" fill="${C.ln}" opacity=".08"/>`+books(x,y,cw,rh,j*5+i+1);cells.push(cell(x,y,cw,rh,'shelf',c>1?`第 ${j+1} 層 第 ${i+1} 格`:`第 ${j+1} 層`,'層板'))}
+  for(let k=0;k<=c;k++)s+=P(k*(cw+fr),0,fr,H-pl,C.f2,{r:3,ng:1});
+  for(let j=0;j<=r;j++){const y=j===0?0:fr+j*rh+(j-1)*bd,t=(j===0||j===r)?fr:bd;s+=P(0,y,W,t,C.f1,{r:3,ng:1})}
+  s+=P(-4,H-pl-2,W+8,pl+2,C.f2,{r:3,ng:1});return{W,H,cells,svg:s}};
+F.rack=o=>{const r=o.rows,c=o.cols,cw=300,rh=170,bd=14,pw=12,W=c*cw+(c+1)*pw,H=(r+1)*bd+r*rh+16;let s='',cells=[];
+  for(let k=0;k<=c;k++)s+=R(k*(cw+pw),0,pw,H,C.mt,{r:3,s:'#5d6b77'})+`<rect x="${k*(cw+pw)+2}" y="3" width="3" height="${H-6}" fill="#fff" opacity=".5"/>`;
+  for(let j=0;j<=r;j++)s+=P(0,j*(rh+bd),W,bd,C.f1,{r:3,ng:1});
+  for(let j=0;j<r;j++)for(let i=0;i<c;i++){const x=pw+i*(cw+pw),y=bd+j*(rh+bd),q=rnd(j*13+i*7+2);cells.push(cell(x,y,cw,rh,'shelf',c>1?`第 ${j+1} 層 第 ${i+1} 格`:`第 ${j+1} 層`,'層板'));
+    if(q()>.25){const bw=70+q()*80,bh=50+q()*60;s+=R(x+14+q()*40,y+rh-bh,bw,bh,q()>.5?C.sl:C.kr,{r:4,sw:2.5})}
+    if(q()>.5){const bw=60+q()*50,bh=40+q()*40;s+=R(x+cw-bw-20,y+rh-bh,bw,bh,C.ye,{r:4,sw:2.5})}}
+  s+=foot(2,H-16,24,16)+foot(W-26,H-16,24,16);return{W,H,cells,svg:s}};
+F['shoe-cabinet']=o=>{const r=o.rows,rowH=132,rg=8,pad=16,side=20,inner=540,ov=10,bodyW=inner+2*side,W=bodyW+2*ov,topH=30,bodyH=2*pad+r*rowH+(r-1)*rg,feetH=30,H=topH+bodyH+feetH;let s=P(ov,topH-2,bodyW,bodyH+2,C.f2)+foot(ov+14,topH+bodyH,30,feetH)+foot(ov+bodyW-44,topH+bodyH,30,feetH),cells=[];
+  for(let j=0;j<r;j++){const x=ov+side,y=topH+pad+j*(rowH+rg);s+=P(x,y,inner,rowH,C.f1,{ng:1});for(let k=1;k<=3;k++)s+=`<path d="M${x+22} ${y+rowH*k/4}H${x+inner-22}" stroke="${C.ed}" stroke-width="3" stroke-linecap="round"/>`;s+=`<rect x="${x+inner/2-45}" y="${y+rowH-22}" width="90" height="10" rx="5" fill="#c9a06a" stroke="${C.ln}" stroke-width="2.5"/>`;cells.push(cell(x,y,inner,rowH,'door',`第 ${j+1} 層`,'層板'))}
+  s+=P(0,0,W,topH,C.f1,{r:8,ng:1});return{W,H,cells,svg:s}};
+F['tv-stand']=o=>{const c=o.cols,cw=270,gap=14,side=20,ov=10,inner=c*cw+(c-1)*gap,bodyW=inner+2*side,W=bodyW+2*ov,topH=30,pad=20,cellH=210,bodyH=2*pad+cellH,feetH=44,H=topH+bodyH+feetH;let s=P(ov,topH-2,bodyW,bodyH+2,C.f2)+foot(ov+16,topH+bodyH,30,feetH)+foot(ov+bodyW-46,topH+bodyH,30,feetH),cells=[];
+  for(let i=0;i<c;i++){const x=ov+side+i*(cw+gap),y=topH+pad,k=['door','open','door'][i%3];
+    if(k==='open'){s+=R(x,y,cw,cellH,C.in,{r:4})+`<rect x="${x}" y="${y}" width="${cw}" height="18" fill="${C.ln}" opacity=".12"/>`+P(x,y+cellH*.5,cw,12,C.f1,{r:2,ng:1})+R(x+20,y+cellH*.5-46,90,46,C.sl2,{r:6,sw:2.5})+books(x+cw*.5,y+cellH*.5-60,cw*.5,60,i+3)+R(x+30,y+cellH-52,110,52,C.kr,{r:4,sw:2.5})}
+    else s+=P(x,y,cw,cellH,C.f1)+R(x+9,y+9,cw-18,cellH-18,'none',{s:C.ed,sw:2,r:3})+knob(x+(i%2?24:cw-24),y+cellH/2,9);
+    cells.push(cell(x,y,cw,cellH,k,`第 ${i+1} 格`,k==='open'?'層板':'櫃子'))}
+  s+=P(0,0,W,topH,C.f1,{r:8,ng:1});return{W,H,cells,svg:s}};
+F.nightstand=o=>{const r=o.rows,dr=o.door,bodyW=340,ov=12,W=bodyW+2*ov,topH=30,pad=16,rowH=116,rg=8,low=200,bodyH=2*pad+r*rowH+(r-1)*rg+(rg+low),feetH=64,H=topH+bodyH+feetH;let s=P(ov,topH-2,bodyW,bodyH+2,C.f2)+foot(ov+8,topH+bodyH,26,feetH)+foot(ov+bodyW-34,topH+bodyH,26,feetH),cells=[];
+  for(let j=0;j<r;j++){const x=ov+16,y=topH+pad+j*(rowH+rg);s+=front(x,y,bodyW-32,rowH,2);cells.push(cell(x,y,bodyW-32,rowH,'drawer',`抽屜 ${j+1}`,'抽屜'))}
+  const x=ov+16,y=topH+pad+r*(rowH+rg),w=bodyW-32;
+  if(dr){s+=P(x,y,w,low,C.f1)+R(x+9,y+9,w-18,low-18,'none',{s:C.ed,sw:2,r:3})+knob(x+w-22,y+low/2,9);cells.push(cell(x,y,w,low,'door','門','櫃子'))}
+  else{s+=R(x,y,w,low,C.in,{r:4})+`<rect x="${x}" y="${y}" width="${w}" height="18" fill="${C.ln}" opacity=".12"/>`+P(x,y+low*.52,w,12,C.f1,{r:2,ng:1})+books(x+8,y+low*.52-70,w-16,70,9)+fold(x+w-90,y+low,70,4);cells.push(cell(x,y,w,low,'open','下層','層板'))}
+  s+=P(0,0,W,topH,C.f1,{r:8,ng:1});return{W,H,cells,svg:s}};
+F['kitchen-cabinet']=o=>{const c=o.cols,cw=300,fr=12,W=c*cw+(c+1)*fr,topH=34,dh=92,doorH=300,pl=40,H=topH+fr+dh+fr+doorH+fr+pl;let s=P(0,topH,W,H-topH-pl+0,C.pn2,{r:4,ng:1}),cells=[];
+  for(let i=0;i<c;i++){const x=fr+i*(cw+fr),y=topH+fr;s+=P(x,y,cw,dh,C.pn,{ng:1})+R(x+8,y+8,cw-16,dh-16,'none',{s:C.pn2,sw:2.5,r:3})+`<rect x="${x+cw/2-38}" y="${y+dh/2-5}" width="76" height="10" rx="5" fill="#c9a06a" stroke="${C.ln}" stroke-width="2.5"/>`;cells.push(cell(x,y,cw,dh,'drawer',`抽屜 ${i+1}`,'抽屜'))}
+  for(let i=0;i<c;i++){const x=fr+i*(cw+fr),y=topH+fr+dh+fr;s+=P(x,y,cw,doorH,C.pn,{ng:1})+R(x+10,y+10,cw-20,doorH-20,'none',{s:C.pn2,sw:2.5,r:3})+`<rect x="${x+(i%2?cw-30:20)}" y="${y+24}" width="10" height="70" rx="5" fill="#c9a06a" stroke="${C.ln}" stroke-width="2.5"/>`;cells.push(cell(x,y,cw,doorH,'door',`門 ${i+1}`,'櫃子'))}
+  s+=P(-6,0,W+12,topH,'#d8d0c0',{r:6,ng:1})+P(10,H-pl,W-20,pl,C.f2,{r:3,ng:1});return{W:W+12,H,cells:cells.map(q=>({...q,x:q.x+6})),svg:`<g transform="translate(6 0)">${s}</g>`}};
+F.desk=o=>{const p=o.ped,m=o.mid,W=860,topH=36,rowH=118,rg=10,pw=290,ph=Math.max(400,p*(rowH+rg)+rg+8),H=topH+ph;let s='',cells=[];
+  const legX=W-64;
+  s+=P(W-64,topH-2,34,ph+2,C.f2,{r:3,ng:1});
+  if(p>0){s+=P(30,topH-2,pw,ph+2,C.f2,{r:3});for(let j=0;j<p;j++){const x=40,y=topH+rg+j*(rowH+rg);s+=front(x,y,pw-20,rowH,2);cells.push(cell(x,y,pw-20,rowH,'drawer',`左抽屜 ${j+1}`,'抽屜'))}}
+  else s+=P(36,topH-2,34,ph+2,C.f2,{r:3,ng:1});
+  const kx=(p>0?30+pw:70)+8;
+  if(m){const w=legX-kx-8;s+=P(kx,topH-2,w,70,C.f1)+R(kx+9,topH+7,w-18,52,'none',{s:C.ed,sw:2,r:3})+knob(kx+w/2,topH+33);cells.unshift(cell(kx,topH-2,w,70,'drawer','中抽屜','抽屜'))}
+  s+=P(0,0,W,topH,C.f1,{r:8,ng:1});return{W,H,cells,svg:s}};
+// fixed (child) presets
+const FX={
+drawer:()=>({W:380,H:160,cells:[],svg:`<path d="M40 8h300l30 40H10z" fill="${C.in}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/><path d="M40 8h300l8 14H32z" fill="${C.ln}" opacity=".16"/>`+P(6,46,368,106,C.pn,{ng:1})+R(18,58,344,82,'none',{s:C.pn2,sw:3,r:4})+knob(190,99,11)}),
+shelf:()=>({W:500,H:110,cells:[],svg:`<path d="M60 8h380l50 46H10z" fill="${C.f1}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/><path d="M60 8h380l10 10H50z" fill="#fff" opacity=".35"/>`+P(10,54,480,36,C.f2,{r:3})}),
+'storage-box':()=>({W:440,H:330,cells:[],svg:R(36,110,368,208,C.sl,{r:30,sw:3.5})+R(10,34,420,96,C.sl2,{r:34,sw:3.5})+`<rect x="30" y="44" width="380" height="16" rx="8" fill="#fff" opacity=".35"/><path d="M170 130v34q0 12 12 12h76q12 0 12-12v-34" fill="${C.sl}" stroke="${C.ln}" stroke-width="3"/>`}),
+basket:()=>{let g='';for(let i=0;i<7;i++){const y=96+i*26;g+=`<path d="M${44+i*4} ${y}q166 ${14} ${332-i*8} 0" fill="none" stroke="#a87c44" stroke-width="3"/>`;for(let k=0;k<9;k++)g+=`<rect x="${64+k*38+(i%2)*19-i*2}" y="${y+4}" width="22" height="16" rx="6" fill="#d8b074" opacity=".75"/>`}
+  return{W:420,H:300,cells:[],svg:`<path d="M30 92Q38 270 120 284Q210 296 300 284Q382 270 390 92z" fill="#cfa468" stroke="${C.ln}" stroke-width="3.5" stroke-linejoin="round"/>`+g+`<ellipse cx="210" cy="86" rx="190" ry="54" fill="#b98c52" stroke="${C.ln}" stroke-width="3.5"/><ellipse cx="210" cy="90" rx="170" ry="40" fill="#8a6234" opacity=".55"/><path d="M20 84q190 60 380 0" fill="none" stroke="#e3c28a" stroke-width="9" stroke-dasharray="14 6"/>`}},
+'file-box':()=>({W:300,H:420,cells:[],svg:P(24,96,252,314,C.kr,{ng:1,r:6})+P(10,26,280,88,C.kr2,{ng:1,r:8})+R(100,150,100,30,C.kr2,{r:15,sw:3})+`<rect x="108" y="158" width="84" height="14" rx="7" fill="${C.ln}" opacity=".4"/>`+R(60,230,180,120,'#faf6ee',{r:6,sw:2.5})+`<path d="M80 262h140M80 290h110" stroke="${C.ed}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`}),
+'small-box':()=>({W:330,H:330,cells:[],svg:`<path d="M165 12L316 84L165 156L14 84z" fill="#f6dc8e" stroke="${C.ln}" stroke-width="3.5" stroke-linejoin="round"/><path d="M14 84L165 156V318L14 244z" fill="${C.ye}" stroke="${C.ln}" stroke-width="3.5" stroke-linejoin="round"/><path d="M316 84L165 156V318L316 244z" fill="${C.ye2}" stroke="${C.ln}" stroke-width="3.5" stroke-linejoin="round"/><path d="M165 12L165 156" stroke="${C.ln}" stroke-width="2" opacity=".25"/>`}),
+'hanging-rod':()=>{let g=`<path d="M10 24H550" stroke="${C.ln}" stroke-width="8" stroke-linecap="round"/><path d="M10 14v20M550 14v20" stroke="${C.ln}" stroke-width="6" stroke-linecap="round"/>`;const r=rnd(5);for(let k=0;k<5;k++){const hx=70+k*105,gh=120+r()*50,col=COL[k%COL.length];g+=`<path d="M${hx} 24v14m0 0l-24 16h48z" fill="none" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/><path d="M${hx-34} 60h68l12 ${f(gh)}h-92z" fill="${col}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/>`}
+  return{W:560,H:270,cells:[],svg:g}},
+'door-bin':()=>({W:540,H:190,cells:[],svg:P(6,6,528,178,C.pn,{ng:1,r:8})+R(18,18,504,154,'none',{s:C.pn2,sw:3,r:5})+[0,1,2].map(i=>`<path d="M${40+i*170} 70h140v90q0 6-6 6h-128q-6 0-6-6z" fill="${C.in}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/><path d="M${40+i*170} 70h140l-8-14h-124z" fill="${C.f1}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/>`).join('')})
+};
+// top views (plan symbols)
+const TD={dresser:270,wardrobe:240,bookshelf:150,rack:150,'shoe-cabinet':220,'tv-stand':230,nightstand:280,'kitchen-cabinet':330,desk:380};
+const top=(id,o)=>{const W=F[id](o).W,D=TD[id],m=4,w=W-2*m,h=D-m-14;
+  let s=P(m,m,w,h,id==='kitchen-cabinet'?'#ddd5c5':C.f1,{r:8})+P(m,m+h-4,w,18,C.ed,{r:5,ng:1});
+  const ins=R(m+16,m+16,w-32,h-32,'none',{s:C.ed,sw:2,r:5});
+  if(id==='dresser'||id==='shoe-cabinet')s+=ins+`<circle cx="${m+w*.3}" cy="${m+h*.45}" r="22" fill="${C.sl2}" stroke="${C.ln}" stroke-width="3"/><path d="M${m+w*.6} ${m+h*.55}h70v-30h-70z" fill="${C.kr}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/>`;
+  else if(id==='wardrobe'){const n=o.cols;for(let k=1;k<n;k++)s+=`<path d="M${m+w*k/n} ${m+8}V${m+h}" stroke="${C.ln}" stroke-width="3"/>`;s+=ins;}
+  else if(id==='bookshelf'||id==='rack'){s+=books(m+10,m+8,w-20,h-18,4).replace(/y="([\d.]+)"/g,(a,y)=>`y="${y}"`)+`<path d="M${m+w*.7} ${m+h*.7}h80v-30h-80z" fill="${C.kr}" stroke="${C.ln}" stroke-width="3" stroke-linejoin="round"/>`}
+  else if(id==='tv-stand'){const tw=Math.min(w*.7,560);s+=R(m+w/2-tw/2,m+h*.3,tw,26,'#3f4d59',{r:4})+R(m+w/2-40,m+h*.3+26,80,14,C.mt,{r:4,sw:2.5})}
+  else if(id==='nightstand'){s+=`<circle cx="${m+w/2}" cy="${m+h/2}" r="${Math.min(w,h)*.3}" fill="${C.ye}" stroke="${C.ln}" stroke-width="3.5"/><circle cx="${m+w/2}" cy="${m+h/2}" r="${Math.min(w,h)*.12}" fill="#fff6d8" stroke="${C.ln}" stroke-width="3"/>`}
+  else if(id==='kitchen-cabinet'){s+=R(m+24,m+30,Math.min(w*.4,260),h-80,'#cfd6db',{r:10})+R(m+34,m+40,Math.min(w*.4,260)-20,h-100,'#e3e8ec',{r:8,sw:2})+`<circle cx="${m+w-70}" cy="${m+h*.35}" r="34" fill="none" stroke="${C.ln}" stroke-width="4"/><circle cx="${m+w-70}" cy="${m+h*.35}" r="12" fill="${C.ye}" stroke="${C.ln}" stroke-width="2.5"/><circle cx="${m+w-160}" cy="${m+h*.35}" r="34" fill="none" stroke="${C.ln}" stroke-width="4"/>`}
+  else if(id==='desk'){s+=R(m+w*.3,m+h*.3,Math.min(w*.4,300),h*.4,'#cfd6db',{r:6})+R(m+w*.3+12,m+h*.3+10,Math.min(w*.4,300)-24,h*.4-30,'#3f4d59',{r:3,sw:2})+`<circle cx="${m+w*.85}" cy="${m+h*.35}" r="26" fill="${C.ye}" stroke="${C.ln}" stroke-width="3.5"/>`}
+  return{W,H:D,svg:s}};
+const build=(id,o,view)=>{const g=view==='top'?top(id,o):(F[id]||FX[id])(o);const pad=4,w=g.W+2*pad,h=g.H+2*pad;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}" height="${f(h)}" viewBox="${-pad} ${-pad} ${f(w)} ${f(h)}">${g.svg}</svg>`;
+  return{w:f(w),h:f(h),svg,cells:(g.cells||[]).map(c=>({...c,x:(c.x+pad)/w,y:(c.y+pad)/h,w:c.w/w,h:c.h/h}))}};
+return{build,norm:(p,o)=>{const r={};for(const q of p.params||[])r[q.k]=rng(o&&o[q.k],q.min,q.max,q.def);return r},has:id=>!!(F[id]||FX[id])};
+})();
+
+const _pimg=new Map();
+function presetImg(id,view='front',o){
+  const p=PRE[id];if(!p||!p.views.includes(view)||!PSVG.has(id))return null;
+  const no=PSVG.norm(p,o),key=id+'|'+view+'|'+JSON.stringify(no);let r=_pimg.get(key);
+  if(!r){const b=PSVG.build(id,no,view);r={src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(b.svg),w:b.w,h:b.h,pre:true,cells:b.cells};if(_pimg.size>300)_pimg.clear();_pimg.set(key,r)}
+  return r;
 }
+const cellsOf=c=>c.preset?((presetImg(c.preset,'front',c.popt)||{}).cells||[]):[];
+const hasParams=id=>!!(PRE[id]&&PRE[id].params.length);
 
 const roomTab={},closed=new Set();
 
@@ -313,8 +433,8 @@ function pathOf(t,id){
 }
 const pathText=(t,id)=>pathOf(t,id).map(p=>p.name).join(' › ');
 function cview(c){
-  if(c.img)return{img:c.img,box:{x:0,y:0,w:1,h:1}};
-  const pi=c.preset&&presetImg(c.preset);
+  if(c.img&&!(c.preset&&c.img.generated))return{img:c.img,box:{x:0,y:0,w:1,h:1}};
+  const pi=c.preset&&presetImg(c.preset,'front',c.popt);
   if(pi)return{img:pi,box:{x:0,y:0,w:1,h:1}};
   if(!c.parentId||!c.rect)return{img:null,box:{x:0,y:0,w:1,h:1}};
   const p=cview(cont(c.parentId)),r=c.rect,b=p.box;
@@ -453,7 +573,7 @@ const snapBtn=()=>edit?`<button class="btn ${snapOn?'on':''}" data-act="snap" ar
 function renderRoom(r){
   const tab=roomTab[r.id]||'plan';const v=(r.views||{})[tab];const img=v&&v.img;
   const ts=tops(r.id);const here=ts.filter(c=>c.view===tab&&c.x!=null);
-  const mk=here.map(c=>{const tp=c.preset&&presetImg(c.preset,'top'),sl=edit&&sel===c.id?' sel':'',hot=hi.has(c.id)?' hot':'';
+  const mk=here.map(c=>{const tp=c.preset&&presetImg(c.preset,'top',c.popt),sl=edit&&sel===c.id?' sel':'',hot=hi.has(c.id)?' hot':'';
     return c.area?`<div class="rc area${tp?' has-p':''}${hot}${sl}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.area.x*100}%;top:${c.area.y*100}%;width:${c.area.w*100}%;height:${c.area.h*100}%">${tp?`<img class="pimg" src="${esc(tp.src)}" alt="" draggable="false">`:''}<span>${esc(c.name)}</span>${edit?'<i data-h></i>':''}</div>`
     :`<button class="mk${tp?' hasp':''}${hot}${sl}" data-mk="${c.id}" data-drop="container:${c.id}" style="left:${c.x*100}%;top:${c.y*100}%">${tp?`<img src="${esc(tp.src)}" alt="" draggable="false">`:''}<span>${esc(c.name)}</span></button>`}).join('');
   const hotTop=ts.find(c=>hi.has(c.id));
@@ -482,7 +602,7 @@ function renderRoom(r){
 function renderCont(c){
   const v=cview(c),ch=kids(c.id),its=itemsIn(c.id);
   const mode=v.img?(v.img.pre?'art':(v.img.generated?'none':'thumb')):'none';
-  const rects=ch.filter(k=>k.rect).map(k=>{const pi=k.preset&&mode!=='none'&&presetImg(k.preset);
+  const rects=ch.filter(k=>k.rect).map(k=>{const pi=k.preset&&mode!=='none'&&presetImg(k.preset,'front',k.popt);
     return `<div class="rc ${hi.has(k.id)?'hot':''}${edit&&sel===k.id?' sel':''}" data-rc="${k.id}" data-drop="container:${k.id}" style="left:${k.rect.x*100}%;top:${k.rect.y*100}%;width:${k.rect.w*100}%;height:${k.rect.h*100}%">${pi?`<img class="${mode==='art'?'pa':'pt'}" src="${esc(pi.src)}" alt="" draggable="false">`:''}<span>${esc(k.name)}</span>${edit?'<i data-h></i>':''}</div>`}).join('');
   const hotKid=ch.find(k=>hi.has(k.id));
   let hint='';
@@ -500,7 +620,7 @@ function renderCont(c){
   <button class="btn ${palOpen?'on':''}" data-act="palette">預設容器</button>
   <button class="btn" data-act="cont-img">${c.img&&!c.img.generated?'更換照片':'拍照'}</button>
   ${c.img&&(c.parentId||c.preset)&&!(c.img.generated)?`<button class="btn" data-act="cont-img-clear">${c.preset?'改用預設圖案':'改用上層照片'}</button>`:''}
-  ${canGen(c)?'<button class="btn" data-act="save-img">儲存成圖片</button>':''}
+  ${hasParams(c.preset)&&!(c.img&&!c.img.generated)?'<button class="btn" data-act="struct">調整結構</button>':''}
   <button class="btn" data-act="rename-cont" data-id="${c.id}">重新命名</button>
   <button class="btn" data-act="dup-cont" data-id="${c.id}">複製</button>
   <button class="btn" data-act="move-cont" data-id="${c.id}">移動</button>
@@ -694,7 +814,7 @@ function maybeReparent(k){
   toastBtn(`「${k.name}」在「${s.name}」範圍內`,`放進 ${s.name}`,()=>{
     const q=s.rect;k.rect={x:clamp((r.x-q.x)/q.w,0,1),y:clamp((r.y-q.y)/q.h,0,1),w:clamp(r.w/q.w,.01,1),h:clamp(r.h/q.h,.01,1)};
     k.rect.w=Math.min(k.rect.w,1-k.rect.x);k.rect.h=Math.min(k.rect.h,1-k.rect.y);
-    k.parentId=s.id;sel=null;toast(`已放進「${s.name}」`);commit();regenChain(s.id);regenChain(p.id);
+    k.parentId=s.id;k.auto=false;k.slot=null;sel=null;toast(`已放進「${s.name}」`);commit();
   });
 }
 
@@ -706,9 +826,9 @@ function renderPal(){
   document.body.classList.toggle('pal-open',palOpen);
   if(!palOpen){el.hidden=true;palSig='';return}
   el.hidden=false;
-  const sig=`${PRESETS.length}|${PEXT}|${placingPreset}`;if(sig===palSig)return;palSig=sig;
+  const sig=`${PRESETS.length}|${placingPreset}`;if(sig===palSig)return;palSig=sig;
   const top=el.querySelector('.pal-b')?.scrollTop||0;
-  const grp=(role,title)=>`<h4>${title}</h4><div class="pgrid">${PRESETS.filter(p=>p.role===role).map(p=>`<button class="pcard ${placingPreset===p.id?'on':''}" draggable="true" data-preset="${esc(p.id)}" title="${esc(p.name)}"><img src="${esc(presetUrl(p.id,'front'))}" alt="" loading="lazy" draggable="false"><span>${esc(p.name)}</span></button>`).join('')}</div>`;
+  const grp=(role,title)=>`<h4>${title}</h4><div class="pgrid">${PRESETS.filter(p=>p.role===role).map(p=>`<button class="pcard ${placingPreset===p.id?'on':''}" draggable="true" data-preset="${esc(p.id)}" title="${esc(p.name)}"><img src="${esc((presetImg(p.id,'front')||{}).src)}" alt="" draggable="false"><span>${esc(p.name)}</span></button>`).join('')}</div>`;
   el.innerHTML=`<div class="pal-h"><b>預設容器</b><button class="btn sm" data-act="pal-close">關閉</button></div><div class="pal-b"><p>點選圖案後，在圖上點一下或拖曳畫出範圍來放置；電腦版也可以直接把圖案拖到圖上。</p>${grp('parent','家具（父容器）')}${grp('child','收納（子容器）')}</div>`;
   el.querySelector('.pal-b').scrollTop=top;
 }
@@ -729,8 +849,8 @@ function uniqueName(base,role,parentId,roomId){
   const names=new Set(sib.map(c=>c.name));if(!names.has(base))return base;
   let n=2;while(names.has(`${base} ${n}`))n++;return `${base} ${n}`;
 }
-function relRect(pc,cand,drop,p){
-  const pa=imgAspect(pc),[aw,ah]=p.aspect;
+function relRect(pc,cand,drop,asp){
+  const pa=imgAspect(pc),[aw,ah]=[asp.w,asp.h];
   const dflt=(cx,cy)=>{let w=.5,h=w*pa*ah/aw;if(h>.9){h=.9;w=h/(pa*ah/aw)}return{x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h),w,h}};
   if(cand&&inRect(cand,drop.pt)){
     const qx=(drop.pt.x-cand.x)/cand.w,qy=(drop.pt.y-cand.y)/cand.h;
@@ -740,26 +860,74 @@ function relRect(pc,cand,drop,p){
   }
   return dflt(.5,.5);
 }
-function roleDlg(o){
+/* --- 結構參數（層數、欄數…）--- */
+const paramHTML=(p,o)=>(p.params||[]).map(q=>q.bool?`<label class="chk"><input type="checkbox" name="p_${q.k}" ${o[q.k]?'checked':''}>${esc(q.label)}</label>`
+  :`<label>${esc(q.label)}（${q.min}–${q.max}）<input type="number" name="p_${q.k}" min="${q.min}" max="${q.max}" step="1" inputmode="numeric" value="${o[q.k]}"></label>`).join('');
+const readParams=(E,p)=>{const o={};for(const q of p.params||[]){const el=E['p_'+q.k];if(el)o[q.k]=q.bool?(el.checked?1:0):+el.value}return PSVG.norm(p,o)};
+function bindPreview(f,p){
+  const E=f.elements,pv=f.querySelector('.pv img'),ct=f.querySelector('.pv small');if(!pv)return;
+  const up=()=>{const im=presetImg(p.id,'front',readParams(E,p));pv.src=im.src;if(ct)ct.textContent=`共 ${im.cells.length} 格`};
+  f.addEventListener('input',up);up();
+}
+const previewHTML=p=>hasParams(p.id)?`<div class="pv"><img alt=""><small></small></div>`:'';
+function paramDlg(o){
   return new Promise(res=>{
     const m=$('#modal');
-    m.innerHTML=`<form class="dlg" novalidate><h3>放置「${esc(o.p.name)}」</h3>
+    m.innerHTML=`<form class="dlg" novalidate><h3>${esc(o.title)}</h3>${previewHTML(o.p)}${paramHTML(o.p,o.opt)}
+    ${o.note?`<p class="hint" style="margin:0">${esc(o.note)}</p>`:''}<div class="row end"><button type="button" class="btn" data-x>取消</button><button class="btn pri">${esc(o.ok)}</button></div></form>`;
+    m.hidden=false;const f=m.querySelector('form');bindPreview(f,o.p);
+    const close=v=>{m.hidden=true;m.innerHTML='';document.removeEventListener('keydown',kd);res(v);if(pendingRender)setTimeout(()=>pendingRender&&render(),0)};
+    const kd=e=>{if(e.key==='Escape')close(null)};document.addEventListener('keydown',kd);
+    f.onsubmit=e=>{e.preventDefault();close(readParams(f.elements,o.p))};
+    f.querySelector('[data-x]').onclick=()=>close(null);m.onclick=e=>{if(e.target===m)close(null)};
+  });
+}
+function roleDlg(o){
+  return new Promise(res=>{
+    const m=$('#modal'),hp=hasParams(o.p.id);
+    m.innerHTML=`<form class="dlg" novalidate><h3>放置「${esc(o.p.name)}」</h3>${previewHTML(o.p)}
     <label>名稱<input name="name" value="${esc(o.name)}" autocomplete="off"></label>
+    ${paramHTML(o.p,PSVG.norm(o.p,{}))}
+    ${hp?'<label class="chk"><input type="checkbox" name="auto" checked>自動建立每格子容器</label>':''}
     <label>角色<select name="role">${o.canChild?`<option value="child" ${o.role==='child'?'selected':''}>子容器（放進另一個容器）</option>`:''}<option value="parent" ${o.role==='parent'||!o.canChild?'selected':''}>${o.k==='room'?'父容器（直接放在房間圖上）':'父容器（放在房間裡，尚未放到圖上）'}</option></select></label>
     <label data-pw>放進哪個容器<select name="parent">${o.parentOpts.map(([v,l])=>`<option value="${esc(v)}" ${v===o.parent?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
     <label>分類<select name="tag"><option value="">（無）</option>${allTags().map(t=>`<option ${t===o.p.tag?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
     <div class="row end"><button type="button" class="btn" data-x>取消</button><button class="btn pri">放置</button></div></form>`;
     m.hidden=false;
-    const f=m.querySelector('form'),E=f.elements;let auto=o.name;
+    const f=m.querySelector('form'),E=f.elements;let auto=o.name;bindPreview(f,o.p);
     const sync=()=>{f.querySelector('[data-pw]').hidden=E.role.value!=='child';
       if(E.name.value===auto){auto=uniqueName(o.p.name,E.role.value,E.parent.value,o.roomId);E.name.value=auto}};
     E.role.onchange=E.parent.onchange=sync;sync();E.name.focus();E.name.select();
     const close=v=>{m.hidden=true;m.innerHTML='';document.removeEventListener('keydown',kd);res(v);if(pendingRender)setTimeout(()=>pendingRender&&render(),0)};
     const kd=e=>{if(e.key==='Escape')close(null)};document.addEventListener('keydown',kd);
     f.onsubmit=e=>{e.preventDefault();const name=E.name.value.trim();if(!name){E.name.focus();E.name.style.borderColor='var(--hot)';return}
-      close({name,role:E.role.value,parent:E.parent.value,tag:E.tag.value})};
+      close({name,role:E.role.value,parent:E.parent.value,tag:E.tag.value,opt:readParams(E,o.p),auto:hp&&E.auto.checked})};
     f.querySelector('[data-x]').onclick=()=>close(null);m.onclick=e=>{if(e.target===m)close(null)};
   });
+}
+/* --- 自動建立的格子子容器、調整結構 --- */
+const cellRect=cl=>({x:cl.x,y:cl.y,w:Math.max(.01,cl.w),h:Math.max(.01,cl.h)});
+function makeAuto(c){cellsOf(c).forEach((cl,i)=>S.containers.push({id:uid(),name:cl.name,parentId:c.id,roomId:null,x:null,y:null,view:'plan',rect:cellRect(cl),area:null,img:null,preset:null,tags:cl.tag?[cl.tag]:[],auto:true,slot:i}))}
+const roomAspect=(rid,view)=>{const im=((room(rid)||{}).views||{})[view]?.img;return im?im.w/im.h:4/3};
+const SCALE=.14/600; // 平面圖上 600 單位寬 ≈ 舞台寬的 14%
+function areaSize(id,o,asp){
+  const t=presetImg(id,'top',o)||presetImg(id,'front',o);let w=clamp(t.w*SCALE,.04,.6),h=w*t.h/t.w*asp;
+  if(h>.7){h=.7;w=h/(t.h/t.w*asp)}return{w,h};
+}
+function applyStructure(c,no){
+  const oldT=presetImg(c.preset,'top',c.popt)||presetImg(c.preset,'front',c.popt);
+  c.popt=no;if(c.img&&c.img.generated)c.img=null;
+  const newT=presetImg(c.preset,'top',no)||presetImg(c.preset,'front',no);
+  if(c.area&&!c.parentId){ // 平面圖範圍跟著結構改變：左上角不動，依新尺寸等比例縮放
+    const a=c.area,asp=roomAspect(c.roomId,c.view),s=a.w/oldT.w;let w=newT.w*s,h=newT.h*s*asp;
+    const k=Math.min(1,(1-a.x)/w,(1-a.y)/h);w*=k;h*=k;c.area={x:a.x,y:a.y,w,h};c.x=a.x+w/2;c.y=a.y+h/2;
+  }
+  const cells=cellsOf(c),auto=kids(c.id).filter(k=>k.auto&&k.slot!=null);let kept=0,del=0;
+  cells.forEach((cl,i)=>{const k=auto.find(a=>a.slot===i);if(k)k.rect=cellRect(cl);else S.containers.push({id:uid(),name:cl.name,parentId:c.id,roomId:null,x:null,y:null,view:'plan',rect:cellRect(cl),area:null,img:null,preset:null,tags:cl.tag?[cl.tag]:[],auto:true,slot:i})});
+  auto.filter(k=>k.slot>=cells.length).forEach(k=>{
+    if(!itemsIn(k.id).length&&!kids(k.id).length){S.containers=S.containers.filter(x=>x!==k);del++}
+    else{k.auto=false;k.slot=null;k.rect={x:.04+.3*(kept%3),y:.88,w:.28,h:.09};kept++}});
+  return{kept,del};
 }
 async function startPlace(pid,drop){
   const p=PRE[pid];opActive=false;
@@ -783,67 +951,32 @@ async function startPlace(pid,drop){
   const v=await roleDlg({p,k:ctx.k,name:uniqueName(p.name,r0,parent,roomId),role:r0,canChild,parent,parentOpts:opts,roomId});
   placingPreset=null;
   if(!v){render();return}
-  const tags=v.tag?[v.tag]:[];
+  const tags=v.tag?[v.tag]:[],hp=hasParams(p.id),extra={preset:p.id,tags,popt:hp?v.opt:null};
+  let nc;
   if(v.role==='child'&&cont(v.parent)){
     const pc=cont(v.parent),cand=cands.find(x=>x.c.id===pc.id);
-    const rect=relRect(pc,cand&&cand.r,drop,p);
-    const nc={id:uid(),name:v.name,parentId:pc.id,roomId:null,x:null,y:null,view:'plan',rect,area:null,img:null,preset:p.id,tags};
-    S.containers.push(nc);
+    const rect=relRect(pc,cand&&cand.r,drop,presetImg(p.id,'front',v.opt));
+    nc={id:uid(),name:v.name,parentId:pc.id,roomId:null,x:null,y:null,view:'plan',rect,area:null,img:null,...extra};
     toast(isRoom&&!stageIds.has(pc.id)?`已放進「${pc.name}」`:isRoom?`已放進「${pc.name}」，打開它就能看到`:`已新增「${v.name}」`);
-    commit();regenChain(pc.id);return;
-  }
-  if(isRoom){
+  }else if(isRoom){
     let area=drop.rect;
-    if(!area||drop.tap){const b=stEl.getBoundingClientRect(),[aw,ah]=p.aspect;let w=.18,h=w*(ah/aw)*(b.width/b.height);if(h>.6){h=.6;w=h/((ah/aw)*(b.width/b.height))}
-      area={x:clamp(drop.pt.x-w/2,0,1-w),y:clamp(drop.pt.y-h/2,0,1-h),w,h}}
-    const nc={id:uid(),name:v.name,roomId:ctx.r.id,parentId:null,x:area.x+area.w/2,y:area.y+area.h/2,view:ctx.tab,area,rect:null,img:null,preset:p.id,tags};
-    S.containers.push(nc);toast(`已放置「${v.name}」`);commit();
+    if(!area||drop.tap){const b=stEl.getBoundingClientRect(),sz=areaSize(p.id,v.opt,b.width/b.height);
+      area={x:clamp(drop.pt.x-sz.w/2,0,1-sz.w),y:clamp(drop.pt.y-sz.h/2,0,1-sz.h),w:sz.w,h:sz.h}}
+    nc={id:uid(),name:v.name,roomId:ctx.r.id,parentId:null,x:area.x+area.w/2,y:area.y+area.h/2,view:ctx.tab,area,rect:null,img:null,...extra};
+    toast(`已放置「${v.name}」`);
   }else{
-    S.containers.push({id:uid(),name:v.name,roomId,parentId:null,x:null,y:null,view:'plan',area:null,rect:null,img:null,preset:p.id,tags});
-    toast(`已建立父容器「${v.name}」（在「${room(roomId)?.name||''}」，尚未放到圖上）`,4500);commit();
+    nc={id:uid(),name:v.name,roomId,parentId:null,x:null,y:null,view:'plan',area:null,rect:null,img:null,...extra};
+    toast(`已建立父容器「${v.name}」（在「${room(roomId)?.name||''}」，尚未放到圖上）`,4500);
   }
+  S.containers.push(nc);if(hp&&v.auto)makeAuto(nc);commit();
 }
-const canGen=c=>!!(c&&c.preset&&PRE[c.preset]&&PRE[c.preset].views.includes('front')&&(!c.img||c.img.generated));
-const hasPresetKid=c=>kids(c.id).some(k=>k.preset||hasPresetKid(k));
-const imCache={};
-const loadIm=url=>imCache[url]||(imCache[url]=new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>{delete imCache[url];res(null)};i.src=url}));
-async function composeImg(c){
-  const p=PRE[c.preset],[a,b]=p.aspect,k=1600/Math.max(a,b),W=Math.round(a*k),H=Math.round(b*k);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  g.fillStyle='#f4f1ea';g.fillRect(0,0,W,H);
-  let rootOk=true;
-  const draw=async(n,x,y,w,h,root)=>{
-    const im=n.preset&&PRE[n.preset]&&PRE[n.preset].views.includes('front')?await loadIm(presetUrl(n.preset,'front')):null;
-    if(im){const k=root?1:Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=root?w:im.naturalWidth*k,dh=root?h:im.naturalHeight*k;g.imageSmoothingQuality='high';g.drawImage(im,root?x:x+(w-dw)/2,root?y:y+(h-dh)/2,dw,dh)}
-    else if(root)rootOk=false;
-    else{
-      g.fillStyle='#e9dcc4';g.strokeStyle='#1f2a33';g.lineWidth=Math.max(2,Math.min(w,h)*.03);
-      g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,Math.min(w,h)*.12);else g.rect(x,y,w,h);g.fill();g.stroke();
-      const fs=Math.max(14,Math.min(h*.4,w/Math.max(2,[...n.name].length)*1.1));g.fillStyle='#1f2a33';g.font=`700 ${fs}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(n.name,x+w/2,y+h/2,w*.92);
-    }
-    for(const kd of kids(n.id))if(kd.rect)await draw(kd,x+kd.rect.x*w,y+kd.rect.y*h,kd.rect.w*w,kd.rect.h*h,false);
-  };
-  await draw(c,0,0,W,H,true);
-  if(!rootOk)return null;
-  try{return{src:cv.toDataURL('image/jpeg',.85),w:W,h:H,generated:true}}catch(e){toast('無法儲存成圖片（瀏覽器限制）');return null}
-}
-async function regen(id,force){
-  let c=cont(id);if(!canGen(c))return false;
-  if(!force&&!hasPresetKid(c)){if(c.img){c.img=null;save();Sync.schedule();softRender()}return false}
-  const img=await composeImg(c);if(!img)return false;
-  c=cont(id);if(!canGen(c))return false;
-  if(Sync.on){try{img.path=await Sync.upload(img)}catch(e){}}
-  c.img=img;save();Sync.schedule();softRender();return true;
-}
-let regenQ=Promise.resolve();
-const regenChain=id=>{regenQ=regenQ.then(async()=>{let c=cont(id);while(c){if(canGen(c))await regen(c.id);c=cont(c.parentId)}}).catch(()=>{});return regenQ};
 let toastFn=null;
 function toastBtn(m,label,fn,ms=7000){const t=$('#toast');t.innerHTML=`${esc(m)}<button type="button" data-tact>${esc(label)}</button>`;toastFn=fn;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;toastFn=null},ms)}
 $('#toast').addEventListener('click',e=>{if(e.target.closest('[data-tact]')&&toastFn){const f=toastFn;toastFn=null;$('#toast').hidden=true;f()}});
 
 /* ---------- duplicate ---------- */
 function cloneCont(src,parentId,opts){
-  const n={...src,id:uid(),parentId,tags:[...(src.tags||[])],img:src.img?{...src.img}:null,rect:src.rect?{...src.rect}:null,area:src.area?{...src.area}:null};
+  const n={...src,id:uid(),parentId,popt:src.popt?{...src.popt}:null,tags:[...(src.tags||[])],img:src.img?{...src.img}:null,rect:src.rect?{...src.rect}:null,area:src.area?{...src.area}:null};
   S.containers.push(n);
   if(opts.items)itemsIn(src.id).forEach(i=>S.items.push({...i,id:uid(),containerId:n.id,img:i.img?{...i.img}:null}));
   if(opts.kids)kids(src.id).forEach(k=>cloneCont(k,n.id,opts));
@@ -875,7 +1008,7 @@ function doMove(src,dst){
   if(st==='item'){item(sid).containerId=did;toast(`已移到 ${pathText('container',did)}`)}
   else{const c=cont(sid);
     if(dt==='room'){Object.assign(c,{parentId:null,roomId:did,x:null,y:null,view:'plan',rect:null,area:null});toast(`已移到「${room(did).name}」，記得放到圖上`)}
-    else{Object.assign(c,{parentId:did,roomId:null,x:null,y:null,area:null,rect:{x:.3,y:.3,w:.4,h:.4}});toast(`已移到 ${pathText('container',did)}，可再調整框線`)}}
+    else{Object.assign(c,{parentId:did,roomId:null,x:null,y:null,area:null,auto:false,slot:null,rect:{x:.3,y:.3,w:.4,h:.4}});toast(`已移到 ${pathText('container',did)}，可再調整框線`)}}
   commit();
 }
 async function movePicker(t,id){
@@ -900,13 +1033,15 @@ async function act(a,id,el){
   case 'fold':closed.has(id)?closed.delete(id):closed.add(id);renderSide();break;
   case 'tab':roomTab[nav.id]=id;render();break;
   case 'edit':{const was=edit;edit=!edit;placing=null;placingPreset=null;drawOnly=false;sel=null;render();
-    if(was&&nav.t!=='room'&&nav.t!=='home'){const cc=curCont();if(cc)regenChain(cc.id)}break}
+    break}
   case 'cancel-place':placing=null;placingPreset=null;drawOnly=false;render();break;
   case 'snap':snapOn=!snapOn;try{localStorage.setItem('whereisit.snap',snapOn?'1':'0')}catch(e){}render();toast(snapOn?'自動對齊：開（按住 Alt 可暫時關閉）':'自動對齊：關');break;
+  case 'struct':{const c=curC(),pp=PRE[c.preset];if(!pp)break;
+    const no=await paramDlg({title:`調整「${c.name}」的結構`,p:pp,opt:PSVG.norm(pp,c.popt),ok:'套用',note:'自動建立的格子會依新結構重新排列；有物品或子容器的多餘格子會保留並移到下方。'});
+    if(no){const r=applyStructure(c,no);commit();toast(r.kept?`已調整結構；有 ${r.kept} 個多餘的格子裡有東西，已保留並移到下方，請自行處理`:`已調整結構${r.del?`，移除 ${r.del} 個空格子`:''}`,r.kept?6000:2600)}break}
   case 'palette':palOpen=!palOpen;render();break;
   case 'pal-close':palOpen=false;render();break;
   case 'dup-cont':dupCont(id);break;
-  case 'save-img':{const c=curC();toast('正在產生圖片…');const ok=await regen(c.id,true);toast(ok?'已儲存成圖片，容器現在使用這張組合圖':'無法產生圖片');break}
   case 'tag':{const c=curC();const t=id;c.tags=c.tags||[];c.tags=c.tags.includes(t)?c.tags.filter(x=>x!==t):[...c.tags,t].slice(0,20);commit();break}
   case 'tag-add':{const c=curC();const v=await ask('新增自訂標籤',[{k:'t',label:'標籤名稱（最多 20 字）',req:1}],'加入');
     if(v){const t=v.t.slice(0,20);c.tags=c.tags||[];if(!c.tags.includes(t)&&c.tags.length<20)c.tags.push(t);commit()}break}
@@ -924,10 +1059,10 @@ async function act(a,id,el){
     if(v){const c={id:uid(),name:v.name,roomId:r.id,parentId:null,x:null,y:null,view:roomTab[r.id]||'plan',img:await photo(v.photo),preset:null,tags:[]};S.containers.push(c);placing=c.id;drawOnly=false;edit=false;commit();toast('點一下圖上放置，或拖曳畫出範圍')}break}
   case 'place':{placing=id;drawOnly=false;edit=false;const c0=cont(id);if(c0.view)roomTab[nav.id]=c0.view;render();$('#stage')?.scrollIntoView({block:'center',behavior:'smooth'});break}
   case 'cont-img':{const f=await pickPhoto();const img=await photo(f);if(img){curC().img=img;commit();if(kids(curC().id).length)toast('照片已更新；如果框線位置不對，按「畫子容器」調整')}break}
-  case 'cont-img-clear':{const c=curC();c.img=null;commit();regenChain(c.id);break}
+  case 'cont-img-clear':{const c=curC();c.img=null;commit();break}
   case 'rename-cont':{const c=cont(id);const v=await ask('重新命名',[{k:'name',label:'名稱',value:c.name,req:1}]);if(v){c.name=v.name;commit()}break}
   case 'del-cont':{const c=cont(id);const n=countDeep(id);
-    if(await confirmBox(`刪除「${c.name}」？`,n?`裡面的子容器和 ${n} 件物品也會一起刪除，無法復原。`:'無法復原。')){const p=c.parentId;const rid=topOf(c).roomId;delCont(id);nav=p?{t:'container',id:p}:{t:'room',id:rid};commit();if(p)regenChain(p)}break}
+    if(await confirmBox(`刪除「${c.name}」？`,n?`裡面的子容器和 ${n} 件物品也會一起刪除，無法復原。`:'無法復原。')){const p=c.parentId;const rid=topOf(c).roomId;delCont(id);nav=p?{t:'container',id:p}:{t:'room',id:rid};commit()}break}
   case 'move-cont':movePicker('container',id);break;
   case 'add-item':{const c=curC();const v=await ask(`新增物品到「${c.name}」`,[{k:'name',label:'物品名稱',req:1},{k:'note',type:'textarea',label:'備註（選填）'},{k:'photo',type:'file',label:'照片（選填）'}],'新增');
     if(v){S.items.push({id:uid(),name:v.name,note:v.note,containerId:c.id,img:await photo(v.photo,800)});commit()}break}
@@ -969,9 +1104,11 @@ function clean(d){
   const str=v=>String(v??'').slice(0,200);
   const rooms=(Array.isArray(d.rooms)?d.rooms:[]).filter(r=>r&&r.id).map(r=>{const views={};for(const[k]of VIEWS){const im=okImg(r.views?.[k]?.img);if(im)views[k]={img:im}}return{id:str(r.id),name:str(r.name)||'房間',views}});
   const containers=(Array.isArray(d.containers)?d.containers:[]).filter(c=>c&&c.id).map(c=>({id:str(c.id),name:str(c.name)||'容器',parentId:c.parentId?str(c.parentId):null,roomId:c.roomId?str(c.roomId):null,
-    x:num(c.x),y:num(c.y),view:VIEWS.some(v=>v[0]===c.view)?c.view:'plan',img:okImg(c.img),
+    x:num(c.x),y:num(c.y),view:VIEWS.some(v=>v[0]===c.view)?c.view:'plan',img:(c.preset&&c.img&&c.img.generated)?null:okImg(c.img),
     rect:c.rect?{x:num(c.rect.x),y:num(c.rect.y),w:num(c.rect.w,.01),h:num(c.rect.h,.01)}:null,
-    preset:/^[\w-]{1,40}$/.test(String(c.preset??''))?String(c.preset):null,tags:(Array.isArray(c.tags)?[...new Set(c.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,20)))]:[]).slice(0,20),
+    preset:/^[\w-]{1,40}$/.test(String(c.preset??''))?String(c.preset):null,
+    popt:(()=>{if(!c.popt||typeof c.popt!=='object')return null;const o={};let n=0;for(const k in c.popt){if(/^[a-z]{1,12}$/.test(k)&&c.popt[k]!==''&&Number.isFinite(+c.popt[k])&&n<8){o[k]=clamp(Math.round(+c.popt[k]),0,99);n++}}return n?o:null})(),
+    slot:c.slot==null||c.slot===''||isNaN(+c.slot)?null:clamp(Math.round(+c.slot),0,999),auto:c.auto===true,tags:(Array.isArray(c.tags)?[...new Set(c.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,20)))]:[]).slice(0,20),
     area:c.area&&[c.area.x,c.area.y,c.area.w,c.area.h].every(v=>v!=null&&!isNaN(+v))?{x:num(c.area.x),y:num(c.area.y),w:num(c.area.w,.01),h:num(c.area.h,.01)}:null}));
   const items=(Array.isArray(d.items)?d.items:[]).filter(i=>i&&i.id).map(i=>({id:str(i.id),name:str(i.name)||'物品',note:String(i.note??'').slice(0,2000),containerId:str(i.containerId),img:okImg(i.img)}));
   return{rooms,containers,items};
@@ -1254,6 +1391,7 @@ function demoData(){
   const desk=svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#e9e4da"/><rect y="490" width="800" height="110" fill="#d4cab8"/><rect x="40" y="70" width="190" height="110" fill="#c9d6dc" stroke="#7b8a91" stroke-width="4"/><rect x="560" y="95" width="60" height="45" fill="#8aa"/><rect x="60" y="150" width="680" height="34" rx="5" fill="${dark}"/><rect x="80" y="184" width="280" height="290" fill="${wood}" stroke="${dark}" stroke-width="4"/>${drawer(90,192,260,126)}${drawer(90,330,260,126)}${drawer(380,192,330,60)}<rect x="690" y="184" width="26" height="300" fill="${dark}"/><rect x="80" y="474" width="280" height="12" fill="${dark}"/></svg>`,800,600);
   const ward=svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect width="600" height="800" fill="#e9e4da"/><rect x="60" y="40" width="480" height="720" rx="6" fill="${wood}" stroke="${dark}" stroke-width="6"/>${[60,240,420,600].map((y,i)=>`<rect x="80" y="${y}" width="440" height="${i===3?140:170}" fill="#3d2a1e"/>`).join('')}<rect x="110" y="120" width="120" height="110" fill="#5c7c8a"/><rect x="250" y="150" width="150" height="80" fill="#c9a66b"/><path d="M130 250v120M180 250v130M230 250v110" stroke="#9fb4bf" stroke-width="30"/><rect x="120" y="500" width="160" height="80" fill="#8f6f9e"/><rect x="320" y="520" width="140" height="60" fill="#d9c7a8"/><rect x="140" y="650" width="100" height="80" fill="#b5654a"/></svg>`,600,800);
   const R1='r-bed',R2='r-liv';
+  const dopt={rows:3,cols:1},dcells=cellsOf({preset:'dresser',popt:dopt}),dsz=areaSize('dresser',dopt,4/3),dw=.15,dh=dw*dsz.h/dsz.w;
   S={v:1,demo:true,
     rooms:[{id:R1,name:'臥室',views:{}},{id:R2,name:'客廳',views:{}}],
     containers:[
@@ -1266,9 +1404,8 @@ function demoData(){
       {id:'c-w2',name:'第二層',parentId:'c-ward',rect:{x:.1333,y:.3,w:.7333,h:.2125},tags:['層板']},
       {id:'c-w3',name:'第三層',parentId:'c-ward',rect:{x:.1333,y:.525,w:.7333,h:.2125},tags:['層板']},
       {id:'c-w4',name:'第四層',parentId:'c-ward',rect:{x:.1333,y:.75,w:.7333,h:.175},tags:['層板']},
-      {id:'c-dresser',name:'斗櫃',roomId:R1,parentId:null,x:.52,y:.7,area:{x:.45,y:.6,w:.15,h:.2},view:'plan',img:null,preset:'dresser',tags:['櫃子']},
-      {id:'c-dr1',name:'抽屜 1',parentId:'c-dresser',rect:{x:.168,y:.192,w:.672,h:.131},preset:'drawer',tags:['抽屜']},
-      {id:'c-dr2',name:'抽屜 2',parentId:'c-dresser',rect:{x:.168,y:.348,w:.672,h:.131},preset:'drawer',tags:['抽屜']},
+      {id:'c-dresser',name:'斗櫃',roomId:R1,parentId:null,x:.45+dw/2,y:.6+dh/2,area:{x:.45,y:.6,w:dw,h:dh},view:'plan',img:null,preset:'dresser',popt:dopt,tags:['櫃子']},
+      ...dcells.map((cl,i)=>({id:'c-dr'+(i+1),name:cl.name,parentId:'c-dresser',rect:cellRect(cl),preset:null,tags:['抽屜'],auto:true,slot:i})),
       {id:'c-tv',name:'電視櫃',roomId:R2,parentId:null,x:.5,y:.85,view:'plan',img:null}
     ],
     items:[
@@ -1277,7 +1414,7 @@ function demoData(){
       {id:'i5',name:'冬季外套',note:'',containerId:'c-w2'},{id:'i6',name:'延長線',note:'6 孔',containerId:'c-w4'},
       {id:'i7',name:'行李箱束帶',note:'',containerId:'c-w1'},{id:'i10',name:'螺絲起子組',note:'',containerId:'c-dr1'},{id:'i8',name:'3 號電池',note:'',containerId:'c-tv'},{id:'i9',name:'遙控器',note:'冷氣',containerId:'c-tv'}
     ]};
-  S.containers.forEach(c=>{c.img=c.img||null;c.preset=c.preset||null;c.tags=c.tags||[];if(c.parentId){c.roomId=null;c.x=null;c.y=null}});
+  S.containers.forEach(c=>{c.img=c.img||null;c.preset=c.preset||null;c.popt=c.popt||null;c.tags=c.tags||[];if(c.parentId){c.roomId=null;c.x=null;c.y=null}});
   S.items.forEach(i=>i.img=null);
 }
 
